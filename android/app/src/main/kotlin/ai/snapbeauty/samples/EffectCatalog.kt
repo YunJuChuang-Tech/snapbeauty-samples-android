@@ -12,11 +12,11 @@ data class EffectResources(val styles: List<EffectChoice>, val filters: List<Eff
 object EffectCatalog {
     data class LipstickShade(val key: String, val name: String, val rgba: FloatArray)
     val lipsticks = listOf(
-        LipstickShade("coral", "珊瑚色", floatArrayOf(.611f, .352f, .352f, .500f)),
-        LipstickShade("grapefruit", "西柚色", floatArrayOf(.752f, .267f, .231f, .543f)),
-        LipstickShade("rosewood", "豆沙粉", floatArrayOf(.713f, .374f, .409f, .517f)),
-        LipstickShade("tangerine", "元气橘", floatArrayOf(.786f, .326f, .252f, .629f)),
-        LipstickShade("vintage", "复古红", floatArrayOf(.476f, .018f, .025f, .777f))
+        LipstickShade("coral", "珊瑚色", floatArrayOf(.425f, .135f, .130f, .780f)),
+        LipstickShade("grapefruit", "西柚色", floatArrayOf(.495f, .088f, .075f, .850f)),
+        LipstickShade("rosewood", "豆沙粉", floatArrayOf(.455f, .120f, .106f, .820f)),
+        LipstickShade("tangerine", "元气橘", floatArrayOf(.515f, .118f, .088f, .840f)),
+        LipstickShade("vintage", "复古红", floatArrayOf(.415f, .012f, .032f, .900f))
     )
     val skin = listOf(
         EffectParameter("smooth", "磨皮"), EffectParameter("white", "美白"), EffectParameter("rosy", "红润"),
