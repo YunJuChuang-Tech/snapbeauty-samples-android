@@ -47,7 +47,7 @@ class CameraSource(context: Context, private val listener: Listener) {
             val map = checkNotNull(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)) { "Camera output unavailable" }
             val sizes = map.getOutputSizes(SurfaceTexture::class.java)
             val size = sizes.filter { it.width <= 1280 && it.height <= 720 }.minByOrNull {
-                abs(it.width.toDouble() / it.height - 4.0 / 3.0) * 10000 + abs(it.width * it.height - 640 * 480)
+                abs(it.width.toDouble() / it.height - 16.0 / 9.0) * 10000 + abs(it.width * it.height - 1280 * 720)
             } ?: sizes[0]
             val sensor = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
             val rotation = (sensor + (if (front) displayDegrees else -displayDegrees) + 360) % 360
