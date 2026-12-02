@@ -94,7 +94,7 @@ class SmokeTest : Instrumentation() {
                 processor.apply(neutral.withTracking(4, 66.67f))
                 check(engine.javaClass.getMethod("getMaxFaces").invoke(engine) == 4 && engine.javaClass.getMethod("getFrameBudgetMs").invoke(engine) == 66.67f, "Multi-face settings reach actual SDK public properties")
                 processor.apply(EffectState.defaults())
-                check(engine.javaClass.getMethod("getMaxFaces").invoke(engine) == 1, "Reset restores SDK single-face limit")
+                check(engine.javaClass.getMethod("getMaxFaces").invoke(engine) == 2, "Reset restores SDK default face limit")
             } else { processor.apply(EffectState.defaults()); check(processor.process(source, side, side) == source, "Preview flavor passes through without fake effects") }
             runCameraTransformChecks(blit); runTexturePipelineChecks(blit, fbo); runRgbaChecks(); check(glGetError() == GL_NO_ERROR, "No GLES error")
         } finally {

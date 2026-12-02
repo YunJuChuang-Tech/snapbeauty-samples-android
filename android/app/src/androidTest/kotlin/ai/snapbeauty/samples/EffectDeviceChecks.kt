@@ -97,7 +97,7 @@ object EffectDeviceChecks {
                 panel.reset()
                 val defaults = resources.defaults()
                 EffectCatalog.parameters.forEach { check(panel.state.value(it.key) == defaults.value(it.key), "Reset restores ${it.key}, including 50-neutral") }
-                check(panel.state.style == resources.styles.first { it.key != null }.key && panel.state.filter == defaults.filter && panel.state.filterFollowsMakeup && panel.state.maxFaces == 1, "Reset restores first paired style and face settings")
+                check(panel.state.style == resources.styles.first { it.key != null }.key && panel.state.filter == defaults.filter && panel.state.filterFollowsMakeup && panel.state.maxFaces == 2, "Reset restores first paired style and face settings")
             }
         } finally { device.checkedMain { recreated?.finish(); activity.finish() } }
         return checks

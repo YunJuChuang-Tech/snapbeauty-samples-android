@@ -6,7 +6,7 @@ import android.os.Bundle
 class EffectState private constructor(values: Map<String, Float>, val style: String?, val filter: String?, val maxFaces: Int, val frameBudgetMs: Float, val filterFollowsMakeup: Boolean = false, val lipstick: String? = null) {
     private val values = values.mapValues { (_, v) -> if (v.isFinite()) v.coerceIn(0f, 1f) else 0f }
     constructor(smooth: Float, white: Float, rosy: Float, slim: Float, eyes: Float, makeup: Float, style: String?) :
-        this(mapOf("smooth" to smooth, "white" to white, "rosy" to rosy, "slim" to slim, "eyes" to eyes, "makeup" to makeup), style, null, 1, 1000f / 30)
+        this(mapOf("smooth" to smooth, "white" to white, "rosy" to rosy, "slim" to slim, "eyes" to eyes, "makeup" to makeup), style, null, 2, 1000f / 30)
     val smooth get() = value("smooth")
     val white get() = value("white")
     val rosy get() = value("rosy")
@@ -37,30 +37,30 @@ class EffectState private constructor(values: Map<String, Float>, val style: Str
     companion object {
         fun defaults() = EffectState(
             mapOf(
-                "smooth" to .5f, "white" to .48f, "rosy" to .1f,
+                "smooth" to .65f, "white" to .35f, "rosy" to .1f,
                 "slim" to .28f, "cheekV" to .22f, "cheekSmall" to .15f, "cheekbones" to .15f,
                 "lowerJaw" to .18f, "eyes" to .18f, "eyeCircle" to .10f, "nose" to .14f,
-                "makeup" to .6f, "sharpen" to .20f, "delspot" to .22f, "removePouch" to .40f, "removeNasolabial" to .15f,
+                "makeup" to .6f, "sharpen" to .40f, "delspot" to .38f, "removePouch" to .45f, "removeNasolabial" to .35f,
                 "faceThree" to .28f, "eyeBright" to .28f, "aegyoSal" to .9f, "clarity" to .12f
             ),
-            null, null, 1, 1000f / 30
+            null, null, 2, 1000f / 30
         )
         fun maleDefaults() = EffectState(
             mapOf(
-                "smooth" to .52f, "white" to .38f, "rosy" to .12f,
+                "smooth" to .65f, "white" to .35f, "rosy" to .12f,
                 "slim" to .24f, "cheekV" to .16f, "cheekSmall" to .15f, "eyes" to .18f, "nose" to .14f,
-                "makeup" to .6f, "delspot" to .25f, "removePouch" to .45f, "removeNasolabial" to .15f,
+                "makeup" to .6f, "delspot" to .48f, "removePouch" to .55f, "removeNasolabial" to .35f,
                 "faceThree" to .18f, "eyeBright" to .28f, "aegyoSal" to .4f,
-                "sharpen" to .24f, "clarity" to .08f, "lipstick:coral" to .26f
+                "sharpen" to .22f, "clarity" to .06f, "lipstick:coral" to .26f
             ),
-            null, null, 1, 1000f / 30, false, "coral"
+            null, null, 2, 1000f / 30, false, "coral"
         )
         fun restore(saved: Bundle?, fallback: EffectState = defaults()): EffectState {
             val keys = saved?.getStringArray("effectKeys") ?: return fallback
             val values = saved.getFloatArray("effectValues") ?: return fallback
             if (keys.size != values.size) return fallback
-            return EffectState(keys.zip(values.toList()).toMap(), saved.getString("effectStyle"), saved.getString("effectFilter"), 1, 1000f / 30, saved.getBoolean("filterFollowsMakeup", false), saved.getString("effectLipstick")?.takeIf { selected -> EffectCatalog.lipsticks.any { it.key == selected } })
-                .withTracking(saved.getInt("effectFaces", 1), saved.getFloat("effectBudget", 1000f / 30))
+            return EffectState(keys.zip(values.toList()).toMap(), saved.getString("effectStyle"), saved.getString("effectFilter"), 2, 1000f / 30, saved.getBoolean("filterFollowsMakeup", false), saved.getString("effectLipstick")?.takeIf { selected -> EffectCatalog.lipsticks.any { it.key == selected } })
+                .withTracking(saved.getInt("effectFaces", 2), saved.getFloat("effectBudget", 1000f / 30))
         }
     }
 }
