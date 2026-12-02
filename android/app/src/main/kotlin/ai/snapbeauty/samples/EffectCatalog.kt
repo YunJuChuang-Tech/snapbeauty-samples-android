@@ -10,6 +10,9 @@ data class EffectResources(val styles: List<EffectChoice>, val filters: List<Eff
 
 /** Descriptions only; SDK units and calls remain in the adapter. */
 object EffectCatalog {
+    val backgrounds = listOf(EffectChoice(null, "关闭"), EffectChoice("blur", "背景虚化"), EffectChoice("office", "办公室"), EffectChoice("studio", "影棚"), EffectChoice("lounge", "客厅"), EffectChoice("dynamic", "动态流光"))
+    val studioLights = listOf(EffectChoice(null, "关闭"), EffectChoice("studio_key", "影棚"), EffectChoice("cinematic_cool", "冷调"), EffectChoice("color_pop", "留色"))
+    val chromaKeys = listOf(EffectChoice(null, "关闭"), EffectChoice("green", "绿幕"), EffectChoice("blue", "蓝幕"), EffectChoice("smoothness", "边缘羽化"), EffectChoice("spill", "去溢色"))
     data class LipstickShade(val key: String, val name: String, val rgba: FloatArray)
     val lipsticks = listOf(
         LipstickShade("coral", "珊瑚色", floatArrayOf(.611f, .352f, .352f, .500f)),

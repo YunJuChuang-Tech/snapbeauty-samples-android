@@ -14,7 +14,7 @@ class EffectState private constructor(values: Map<String, Float>, val style: Str
     val eyes get() = value("eyes")
     val makeup get() = value("makeup")
     val filterIntensity get() = value("filterIntensity")
-    fun value(key: String) = values[key] ?: EffectCatalog.parameters.firstOrNull { it.key == key }?.neutral ?: when (key) { "filterIntensity" -> .5f; "makeup" -> .4f; else -> if (key.startsWith("lipstick:")) .6f else 0f }
+    fun value(key: String) = values[key] ?: EffectCatalog.parameters.firstOrNull { it.key == key }?.neutral ?: when (key) { "filterIntensity" -> .5f; "makeup" -> .4f; "backgroundBlur" -> .7f; "studioStrength" -> 1f; "chromaSimilarity" -> .40f; "chromaSmoothness" -> .10f; "chromaSpill" -> .35f; else -> if (key.startsWith("lipstick:")) .6f else 0f }
     fun withValue(key: String, value: Float): EffectState {
         val updated = values + (key to value) + if (key == "makeup" && filterFollowsMakeup) mapOf("filterIntensity" to value) else emptyMap()
         return EffectState(updated, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup && key != "filterIntensity", lipstick)

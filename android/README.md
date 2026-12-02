@@ -6,8 +6,8 @@
 
 - JDK 17、Android SDK 36，Android 8.0 / API 26 及以上、OpenGL ES 3.0。
 - Kotlin 2.3.10、AGP 8.13.2、Gradle Wrapper 8.13。
-- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.3.9`；SDK 使用及再分发遵循其自身条款。
-- 统一 APK 包含 arm64-v8a 和 armeabi-v7a，与本地美颜引擎的架构范围一致。
+- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.4.0`；SDK 使用及再分发遵循其自身条款。
+- 以后统一仅打包 `arm64-v8a` 单一 ABI 架构，控制安装包体积。
 - 通过 `ANDROID_HOME` 或不提交的 `android/local.properties` 指定 Android SDK。
 
 Android Studio 打开本目录，或在仓库根目录执行：
@@ -23,7 +23,7 @@ Debug 产物为 `android/app/build/outputs/apk/debug/app-debug.apk`，版本 `0.
 
 ## 相机体验包
 
-官网体验包只包含相机美颜，启动后直接进入预览，不打包三个 RTC SDK；最低 Android 6.0 / API 23，低版本设备仍需实测。构建时启用相机模式（保留 arm64-v8a 和 armeabi-v7a）：
+官网体验包只包含相机美颜，启动后直接进入预览，不打包三个 RTC SDK；最低 Android 6.0 / API 23，低版本设备仍需实测。构建时启用相机模式（仅打包 `arm64-v8a` 单一 ABI 架构）：
 
 ```powershell
 .\android\gradlew.bat -p android -PcameraOnly=true :app:assembleRelease
