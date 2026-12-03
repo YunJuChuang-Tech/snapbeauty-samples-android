@@ -39,7 +39,7 @@ dependencies {
             implementation files(localSegAar)
         }
     } else {
-        implementation 'cn.snapbeauty:snapbeauty-android:1.4.1'
+        implementation 'cn.snapbeauty:snapbeauty-android:1.4.3'
     }
     if (!cameraOnly) {
         implementation 'com.tencent.liteav:LiteAVSDK_TRTC:13.5.0.20670'

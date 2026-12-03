@@ -6,7 +6,7 @@
 
 - JDK 17、Android SDK 36，Android 8.0 / API 26 及以上、OpenGL ES 3.0。
 - Kotlin 2.3.10、AGP 8.13.2、Gradle Wrapper 8.13。
-- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.4.1`；SDK 使用及再分发遵循其自身条款。
+- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.4.3`；SDK 使用及再分发遵循其自身条款。
 - 以后统一仅打包 `arm64-v8a` 单一 ABI 架构，控制安装包体积。
 - 通过 `ANDROID_HOME` 或不提交的 `android/local.properties` 指定 Android SDK。
 
