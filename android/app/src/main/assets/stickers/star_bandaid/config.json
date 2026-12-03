@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "id": "star_bandaid",
+  "maxFaces": 4,
+  "layers": [
+    {
+      "name": "cheek_bandaid",
+      "slot": "pre_warp",
+      "anchor": "left_cheek",
+      "offset": [
+        0.0,
+        0.02
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "scaleBy": "face_width",
+      "scale": 0.34,
+      "rotationDeg": -12.0,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 1,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/bandaid.png"
+      ]
+    },
+    {
+      "name": "cheek_hearts",
+      "slot": "pre_warp",
+      "anchor": "right_cheek",
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "scaleBy": "face_width",
+      "scale": 0.24,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 1,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/cheek_heart.png"
+      ]
+    },
+    {
+      "name": "mouth_rainbow",
+      "slot": "post_warp",
+      "anchor": "mouth_center",
+      "offset": [
+        0.0,
+        0.06
+      ],
+      "pivot": [
+        0.5,
+        0.16
+      ],
+      "scaleBy": "face_width",
+      "scale": 0.92,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 20,
+      "loop": true,
+      "trigger": "mouth_open",
+      "frames": [
+        "frames/mouth_burst_00.png",
+        "frames/mouth_burst_01.png",
+        "frames/mouth_burst_02.png",
+        "frames/mouth_burst_03.png",
+        "frames/mouth_burst_04.png",
+        "frames/mouth_burst_05.png",
+        "frames/mouth_burst_06.png",
+        "frames/mouth_burst_07.png",
+        "frames/mouth_burst_08.png",
+        "frames/mouth_burst_09.png",
+        "frames/mouth_burst_10.png",
+        "frames/mouth_burst_11.png"
+      ]
+    },
+    {
+      "name": "live_border",
+      "slot": "post_warp",
+      "anchor": "fullscreen",
+      "aspectFit": "stretch",
+      "scaleBy": "frame",
+      "scale": 1.0,
+      "opacity": 0.9,
+      "fps": 12,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/border_00.png",
+        "frames/border_01.png",
+        "frames/border_02.png",
+        "frames/border_03.png",
+        "frames/border_04.png",
+        "frames/border_05.png",
+        "frames/border_06.png",
+        "frames/border_07.png"
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     var state = initial; private set
     var malePreset = false; private set
     private var group = 0
-    private val selected = IntArray(8)
+    private val selected = IntArray(13)
     private var available = true
     private val tabs = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val options = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -55,7 +55,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         sliderRow.addView(restore, LayoutParams(-2, dp(28)))
         addView(sliderRow, LayoutParams(-1, dp(32)))
         addView(scroll, LayoutParams(-1, dp(36)))
-        listOf("美肤", "美型", "妆容", "滤镜", "口红", "背景", "追光", "绿幕").forEachIndexed { index, name ->
+        listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "暗光", "背景", "追光", "绿幕").forEachIndexed { index, name ->
             tabs.addView(text(name, 13).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { if (group != index) { group = index; render(); revealSelected(false) } } }, LayoutParams(-2, dp(32)))
         }
         bottomBar.addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }, LayoutParams(0, dp(32), 1f))
@@ -86,8 +86,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     fun saveUi(out: Bundle) { out.putInt("effectTab", group); out.putIntArray("effectSelected", selected); out.putInt("effectScroll", scroll.scrollX); out.putBoolean("effectMalePreset", malePreset) }
     fun restoreUi(saved: Bundle?) {
         malePreset = saved?.getBoolean("effectMalePreset", false) ?: false
-        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 7) ?: 0
-        saved?.getIntArray("effectSelected")?.takeIf { it.size in 4..8 }?.copyInto(selected)
+        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 12) ?: 0
+        saved?.getIntArray("effectSelected")?.let { arr -> arr.copyInto(selected, 0, 0, minOf(arr.size, selected.size)) }
         selected[0] = selected[0].coerceIn(0, EffectCatalog.skin.lastIndex); selected[1] = selected[1].coerceIn(0, EffectCatalog.shape.lastIndex)
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
         selected[3] = effectResources.filters.indexOfFirst { it.key == state.filter }.coerceAtLeast(0)
@@ -103,44 +103,78 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private fun adjusted(key: String?) = key != null && abs(state.value(key) - currentDefaults().value(key)) > .005f
     private fun bidirectional(key: String) = EffectCatalog.parameters.firstOrNull { it.key == key }?.neutral == .5f
     private fun display(progress: Int) = if (!bidirectional(parameterKey())) "$progress" else (progress - 50).let { if (it > 0) "+$it" else "$it" }
-    private fun choices() = when (group) { 0 -> EffectCatalog.skin.map { EffectChoice(it.key, it.name) }; 1 -> EffectCatalog.shape.map { EffectChoice(it.key, it.name) }; 2 -> effectResources.styles; 3 -> effectResources.filters; 4 -> listOf(EffectChoice(null, "无")) + EffectCatalog.lipsticks.map { EffectChoice(it.key, it.name) }; 5 -> EffectCatalog.backgrounds; 6 -> EffectCatalog.studioLights; else -> EffectCatalog.chromaKeys }
+    private fun choices() = when (group) {
+        0 -> EffectCatalog.skin.map { EffectChoice(it.key, it.name) }
+        1 -> EffectCatalog.shape.map { EffectChoice(it.key, it.name) }
+        2 -> effectResources.styles
+        3 -> effectResources.filters
+        4 -> listOf(EffectChoice(null, "无")) + EffectCatalog.lipsticks.map { EffectChoice(it.key, it.name) }
+        5 -> EffectCatalog.blushes
+        6 -> EffectCatalog.eyebrows
+        7 -> EffectCatalog.eyeMakeups
+        8 -> EffectCatalog.stickers
+        9 -> EffectCatalog.lowLights
+        10 -> EffectCatalog.backgrounds
+        11 -> EffectCatalog.studioLights
+        else -> EffectCatalog.chromaKeys
+    }
     private fun parameterKey() = when (group) {
         0 -> EffectCatalog.skin[selected[0]].key
         1 -> EffectCatalog.shape[selected[1]].key
         2 -> "makeup"
         3 -> "filterIntensity"
         4 -> "lipstick:${state.lipstick ?: ""}"
-        5 -> "backgroundBlur"
-        6 -> "studioStrength"
-        else -> when (selected[7]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
+        5 -> "blushStrength"
+        6 -> "eyebrowStrength"
+        7 -> "eyeMakeupStrength"
+        8 -> "sticker"
+        9 -> "lowLightStrength"
+        10 -> "backgroundBlur"
+        11 -> "studioStrength"
+        else -> when (selected[12]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
     }
     private fun render() {
         val bgMax = EffectCatalog.backgrounds.lastIndex
         selected[3] = effectResources.filters.indexOfFirst { it.key == state.filter }.coerceAtLeast(0)
         selected[4] = EffectCatalog.lipsticks.indexOfFirst { it.key == state.lipstick } + 1
-        selected[5] = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
-        selected[6] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
+        selected[5] = EffectCatalog.blushes.indexOfFirst { it.key == state.blush }.coerceAtLeast(0)
+        selected[6] = EffectCatalog.eyebrows.indexOfFirst { it.key == state.eyebrow }.coerceAtLeast(0)
+        selected[7] = EffectCatalog.eyeMakeups.indexOfFirst { it.key == state.eyeMakeup }.coerceAtLeast(0)
+        selected[8] = EffectCatalog.stickers.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
+        selected[9] = EffectCatalog.lowLights.indexOfFirst { it.key == state.lowLight }.coerceAtLeast(0)
+        selected[10] = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
+        selected[11] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
         val chromaMode = (state.value("chromaMode") * 2).roundToInt().coerceIn(0, 2)
-        if (chromaMode == 0) selected[7] = 0 else if (selected[7] == 0) selected[7] = chromaMode
+        if (chromaMode == 0) selected[12] = 0 else if (selected[12] == 0) selected[12] = chromaMode
         for (i in 0 until tabs.childCount) (tabs.getChildAt(i) as TextView).apply { setTextColor(if (group == i) ACCENT else MUTED); setTypeface(null, if (group == i) Typeface.BOLD else Typeface.NORMAL); alpha = if (available) 1f else .4f }
         options.removeAllViews()
         val choices = choices()
         choices.forEachIndexed { index, choice ->
-            val picked = index == selected[group]
-            val marked = (group < 2 && adjusted(choice.key)) || (group == 7 && chromaMode > 0 && index == chromaMode && !picked)
+            val isAnchorChip = group == 8 && choice.key == "anchor_hud"
+            val picked = if (isAnchorChip) state.anchorHud else index == selected[group]
+            val marked = (group < 2 && adjusted(choice.key)) || (group == 12 && chromaMode > 0 && index == chromaMode && !picked)
             val option = text(choice.name, 11).apply {
                 gravity = Gravity.CENTER; minWidth = dp(48); setPadding(dp(11), 0, dp(11), 0); setTextColor(if (picked) BACKGROUND else TEXT)
                 background = rounded(if (picked) ACCENT else 0x7a262d28.toInt()).apply { if (marked && !picked) setStroke(dp(1), ACCENT) }
                 contentDescription = if (marked) "${choice.name}，已调整" else choice.name
                 setOnClickListener {
+                    if (isAnchorChip) {
+                        state = state.withAnchorHud(!state.anchorHud); changed(state)
+                        keepScroll(); return@setOnClickListener
+                    }
                     if (index == selected[group] && group < 2) return@setOnClickListener
                     selected[group] = index
                     if (group == 2) { state = state.selectStyle(choice); changed(state) }
                     if (group == 3) { state = state.withFilter(choice.key); changed(state) }
                     if (group == 4) { state = state.withLipstick(choice.key); changed(state) }
-                    if (group == 5) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state) }
-                    if (group == 6) { state = state.withValue("studioChoice", index / 3f); changed(state) }
-                    if (group == 7) {
+                    if (group == 5) { state = state.withBlush(choice.key); changed(state) }
+                    if (group == 6) { state = state.withEyebrow(choice.key); changed(state) }
+                    if (group == 7) { state = state.withEyeMakeup(choice.key); changed(state) }
+                    if (group == 8) { state = state.withSticker(choice.key); changed(state) }
+                    if (group == 9) { state = state.withLowLight(choice.key); changed(state) }
+                    if (group == 10) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state) }
+                    if (group == 11) { state = state.withValue("studioChoice", index / 3f); changed(state) }
+                    if (group == 12) {
                         var next = state
                         when (index) {
                             0 -> next = next.withValue("chromaMode", 0f)
@@ -164,20 +198,23 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         }
         val key = parameterKey()
         label.text = when (group) {
-            2 -> "妆容浓度"; 3 -> "滤镜"; 4 -> "口红"; 5 -> "虚化强度"; 6 -> "追光强度"
-            7 -> when (selected[7]) { 0 -> "绿幕抠图"; 1 -> "绿幕相似度"; 2 -> "蓝幕相似度"; 3 -> "边缘羽化"; else -> "去溢色" }
+            2 -> "妆容浓度"; 3 -> "滤镜"; 4 -> "口红"; 5 -> "腮红强度"; 6 -> "眉毛强度"
+            7 -> if (state.eyeMakeup?.startsWith("lens:") == true) "美瞳强度" else "眼妆强度"
+            8 -> "2D 贴纸"; 9 -> "暗光强度"; 10 -> "虚化强度"; 11 -> "追光强度"
+            12 -> when (selected[12]) { 0 -> "绿幕抠图"; 1 -> "绿幕相似度"; 2 -> "蓝幕相似度"; 3 -> "边缘羽化"; else -> "去溢色" }
             else -> choices[selected[group]].name
         }
         slider.contentDescription = "${label.text}强度"; updating = true; slider.progress = (state.value(key) * 100).roundToInt(); updating = false; amount.text = display(slider.progress)
         slider.isEnabled = available && (group < 2 || when (group) {
-            5 -> selected[5] == 1
-            7 -> chromaMode > 0 && selected[7] > 0
+            8 -> false
+            10 -> selected[10] == 1
+            12 -> chromaMode > 0 && selected[12] > 0
             else -> choices.getOrNull(selected[group])?.key != null
         })
         if (!slider.isEnabled) amount.text = "—"
         scroll.visibility = if (available) View.VISIBLE else View.GONE
         sliderRow.visibility = scroll.visibility; bottomBar.visibility = scroll.visibility
-        restore.visibility = if (available && ((group < 2 && adjusted(key)) || (group == 7 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
+        restore.visibility = if (available && ((group < 2 && adjusted(key)) || (group == 12 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
         restore.contentDescription = "${label.text}恢复默认"
     }
     private fun trackingSettings() {

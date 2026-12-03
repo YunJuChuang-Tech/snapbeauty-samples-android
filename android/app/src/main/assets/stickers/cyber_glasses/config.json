@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "cyber_glasses",
+  "maxFaces": 4,
+  "layers": [
+    {
+      "name": "shades",
+      "slot": "post_warp",
+      "anchor": "eyes_center",
+      "offset": [
+        0.0,
+        0.02
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "scaleBy": "eye_distance",
+      "scale": 2.38,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 1,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/glasses.png"
+      ]
+    },
+    {
+      "name": "blink_glint",
+      "slot": "post_warp",
+      "anchor": "eyes_center",
+      "offset": [
+        0.0,
+        0.02
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "scaleBy": "eye_distance",
+      "scale": 2.42,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 24,
+      "loop": false,
+      "trigger": "blink",
+      "frames": [
+        "frames/glint_00.png",
+        "frames/glint_01.png",
+        "frames/glint_02.png",
+        "frames/glint_03.png",
+        "frames/glint_04.png",
+        "frames/glint_05.png",
+        "frames/glint_06.png",
+        "frames/glint_07.png",
+        "frames/glint_08.png",
+        "frames/glint_09.png"
+      ]
+    }
+  ]
+}

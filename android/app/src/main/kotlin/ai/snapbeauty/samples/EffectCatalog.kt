@@ -13,6 +13,31 @@ object EffectCatalog {
     val backgrounds = listOf(EffectChoice(null, "关闭"), EffectChoice("blur", "背景虚化"), EffectChoice("office", "办公室"), EffectChoice("studio", "影棚"), EffectChoice("lounge", "客厅"), EffectChoice("dynamic", "动态流光"))
     val studioLights = listOf(EffectChoice(null, "关闭"), EffectChoice("studio_key", "影棚"), EffectChoice("cinematic_cool", "冷调"), EffectChoice("color_pop", "留色"))
     val chromaKeys = listOf(EffectChoice(null, "关闭"), EffectChoice("green", "绿幕"), EffectChoice("blue", "蓝幕"), EffectChoice("smoothness", "边缘羽化"), EffectChoice("spill", "去溢色"))
+    val blushes = listOf(
+        EffectChoice(null, "关闭"), EffectChoice("peach", "日常"), EffectChoice("apricot", "甜橙"),
+        EffectChoice("rose", "蔷薇"), EffectChoice("berry", "知性"), EffectChoice("sunburn", "冻伤"), EffectChoice("tipsy", "微醺")
+    )
+    val eyebrows = listOf(
+        EffectChoice(null, "关闭"), EffectChoice("natural", "自然"), EffectChoice("soft", "柔雾"),
+        EffectChoice("wild", "野生"), EffectChoice("arch", "弯月"), EffectChoice("fine", "细挑"), EffectChoice("bold", "英气")
+    )
+    val eyeMakeups = listOf(
+        EffectChoice(null, "关闭"),
+        EffectChoice("daily", "日常裸棕"), EffectChoice("sweet", "纯欲蜜桃"), EffectChoice("smoky", "轻烟熏"),
+        EffectChoice("glam", "碎钻闪耀"), EffectChoice("cool", "清冷蓝灰"), EffectChoice("forest", "森系微醺"),
+        EffectChoice("lens:amber_brown", "美瞳·琥珀"), EffectChoice("lens:milk_tea", "美瞳·奶咖"),
+        EffectChoice("lens:mist_gray", "美瞳·冷灰"), EffectChoice("lens:hazel_gold", "美瞳·榛果"),
+        EffectChoice("lens:ocean_blue", "美瞳·蓝灰"), EffectChoice("lens:olive_green", "美瞳·橄榄")
+    )
+    val stickers = listOf(
+        EffectChoice(null, "关闭"), EffectChoice("cat_ears", "猫耳"),
+        EffectChoice("cyber_glasses", "赛博眼镜"), EffectChoice("star_bandaid", "星星创可贴"),
+        EffectChoice("anchor_hud", "锚点 HUD")
+    )
+    val lowLights = listOf(
+        EffectChoice(null, "关闭"), EffectChoice("auto", "智能暗光"),
+        EffectChoice("night", "夜播增强"), EffectChoice("backlit", "逆光补光")
+    )
     data class LipstickShade(val key: String, val name: String, val rgba: FloatArray)
     val lipsticks = listOf(
         LipstickShade("coral", "珊瑚色", floatArrayOf(.611f, .352f, .352f, .500f)),

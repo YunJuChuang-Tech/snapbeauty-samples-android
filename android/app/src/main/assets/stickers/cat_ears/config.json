@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "cat_ears",
+  "maxFaces": 4,
+  "layers": [
+    {
+      "name": "whiskers",
+      "slot": "pre_warp",
+      "anchor": "nose_tip",
+      "offset": [
+        0.0,
+        0.04
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "scaleBy": "face_width",
+      "scale": 0.82,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 1,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/whiskers.png"
+      ]
+    },
+    {
+      "name": "ears",
+      "slot": "post_warp",
+      "anchor": "forehead_top",
+      "offset": [
+        0.0,
+        -0.18
+      ],
+      "pivot": [
+        0.5,
+        0.86
+      ],
+      "scaleBy": "face_width",
+      "scale": 1.48,
+      "followRoll": true,
+      "followYawPitch": true,
+      "fps": 16,
+      "loop": true,
+      "trigger": "always",
+      "frames": [
+        "frames/ears_00.png",
+        "frames/ears_01.png",
+        "frames/ears_02.png",
+        "frames/ears_03.png",
+        "frames/ears_04.png",
+        "frames/ears_05.png",
+        "frames/ears_06.png",
+        "frames/ears_07.png",
+        "frames/ears_08.png",
+        "frames/ears_09.png",
+        "frames/ears_10.png",
+        "frames/ears_11.png"
+      ]
+    }
+  ]
+}

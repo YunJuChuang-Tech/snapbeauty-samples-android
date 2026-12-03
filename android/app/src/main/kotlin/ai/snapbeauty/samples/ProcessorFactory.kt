@@ -4,10 +4,13 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.opengl.GLES20.*
 import ai.snapbeauty.core.ChromaKeyParams
-import ai.snapbeauty.core.SnapBeautyEngine
+import ai.snapbeauty.core.EyeMakeupParams
 import ai.snapbeauty.core.FaceParams
+import ai.snapbeauty.core.LowLightParams
 import ai.snapbeauty.core.SkinParams
+import ai.snapbeauty.core.SnapBeautyEngine
 import ai.snapbeauty.core.StudioLightingParams
+import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -44,12 +47,38 @@ object ProcessorFactory {
         private var neutral = false
         private var appliedBackground = -1
         private var appliedBlur = -1f
+        private var appliedSticker: String? = null
+        private val extractedStickers = HashMap<String, String>()
+        private var appliedAnchorHud = false
+        @Volatile private var anchorSummary = ""
         private var activeChromaMode = 0
+        private var activeLowLight: String? = null
         private var dynBgTex = 0
         private val dynSide = 64
         private val dynBytes = ByteArray(dynSide * dynSide * 4)
         private val dynBuf = ByteBuffer.allocateDirect(dynBytes.size)
         private val startMs = System.nanoTime() / 1_000_000L
+        private fun extractStickerPack(packId: String): String? = extractedStickers.getOrPut(packId) {
+            val assetDir = "stickers/$packId"
+            val outDir = File(context.applicationContext.cacheDir, assetDir)
+            fun copyTree(srcAsset: String, dstFile: File) {
+                val children = context.assets.list(srcAsset)
+                if (!children.isNullOrEmpty()) {
+                    dstFile.mkdirs()
+                    for (child in children) copyTree("$srcAsset/$child", File(dstFile, child))
+                } else {
+                    dstFile.parentFile?.mkdirs()
+                    if (!dstFile.isFile || dstFile.length() <= 0L) {
+                        context.assets.open(srcAsset).use { input ->
+                            dstFile.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }
+                }
+            }
+            runCatching { copyTree(assetDir, outDir) }
+            val cfg = File(outDir, "config.json")
+            if (cfg.isFile) outDir.absolutePath else ""
+        }.takeIf { it.isNotEmpty() }
         private fun updateDynamicBackgroundTexture() {
             val t = ((System.nanoTime() / 1_000_000L - startMs) * 0.001f)
             val s = dynSide.toFloat()
@@ -100,12 +129,66 @@ object ProcessorFactory {
             val bg = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
             val chromaMode = (state.value("chromaMode") * 2).roundToInt().coerceIn(0, 2)
             activeChromaMode = chromaMode
-            neutral = (lipstick == null || lipstickStrength <= 0f) && EffectCatalog.parameters.all { state.value(it.key) == it.neutral } &&
+            val blushStrength = if (state.blush != null) state.value("blushStrength") else 0f
+            val browStrength = if (state.eyebrow != null) state.value("eyebrowStrength") else 0f
+            val eyeKey = state.eyeMakeup
+            val eyeStrength = if (eyeKey != null) state.value("eyeMakeupStrength") else 0f
+            val llPreset = when (state.lowLight) {
+                "auto" -> LowLightParams.AUTO
+                "night" -> LowLightParams.NIGHT
+                "backlit" -> LowLightParams.BACKLIT
+                else -> LowLightParams.OFF
+            }
+            val llScale = state.value("lowLightStrength")
+            val lowLightActive = llPreset.enabled && llScale > 0f
+            activeLowLight = if (lowLightActive) state.lowLight else null
+            neutral = (lipstick == null || lipstickStrength <= 0f) && blushStrength <= 0f && browStrength <= 0f && eyeStrength <= 0f &&
+                state.sticker == null && !state.anchorHud && !lowLightActive &&
+                EffectCatalog.parameters.all { state.value(it.key) == it.neutral } &&
                 (state.style == null || missingMakeup || state.makeup <= 0f) && (state.filter == null || state.filterIntensity <= 0f) &&
                 bg == 0 && chromaMode == 0 && (state.value("studioChoice") == 0f || state.value("studioStrength") == 0f)
             engine.setMakeup(if (missingMakeup || state.makeup <= 0f) null else state.style, state.makeup)
             engine.setFilter(state.filter, state.filterIntensity)
             engine.setLipstick(lipstick?.rgba, lipstickStrength)
+            engine.setBlush(if (blushStrength > 0f) state.blush else null, blushStrength)
+            engine.setEyebrow(if (browStrength > 0f) state.eyebrow else null, browStrength)
+            engine.eyeMakeup = when {
+                eyeKey == null || eyeStrength <= 0f -> EyeMakeupParams.OFF
+                eyeKey.startsWith("lens:") -> EyeMakeupParams.contactLensOnly(eyeKey.removePrefix("lens:"), eyeStrength)
+                else -> EyeMakeupParams(id = eyeKey, strength = eyeStrength)
+            }
+            if (state.sticker != appliedSticker) {
+                val packId = state.sticker
+                if (packId == null) engine.clearSticker() else engine.setSticker(extractStickerPack(packId))
+                appliedSticker = packId
+            }
+            if (state.anchorHud != appliedAnchorHud) {
+                appliedAnchorHud = state.anchorHud
+                if (!appliedAnchorHud) {
+                    anchorSummary = ""
+                    engine.setFaceAnchorListener(null)
+                } else {
+                    engine.setFaceAnchorListener { anchors ->
+                        anchorSummary = if (anchors.isEmpty()) "锚点:无脸" else {
+                            val f = anchors[0]
+                            val flags = buildList {
+                                if (f.mouthOpen) add("张嘴")
+                                if (f.eyeBlink) add("眨眼")
+                                if (f.headNod) add("点头")
+                            }.joinToString("/").ifEmpty { "常态" }
+                            "Y${f.yaw.roundToInt()}° P${f.pitch.roundToInt()}° R${f.roll.roundToInt()}° $flags"
+                        }
+                    }
+                }
+            }
+            engine.lowLightEnhance = if (lowLightActive) {
+                llPreset.copy(
+                    strength = (llPreset.strength * llScale).coerceIn(0f, 1f),
+                    denoise = (llPreset.denoise * llScale).coerceIn(0f, 1f),
+                    exposure = (llPreset.exposure * llScale).coerceIn(-1f, 1f),
+                    temperature = (llPreset.temperature * llScale).coerceIn(-1f, 1f),
+                )
+            } else LowLightParams.OFF
             engine.maxFaces = state.maxFaces; engine.frameBudgetMs = state.frameBudgetMs
             val blur = state.value("backgroundBlur")
             if (bg != appliedBackground || (bg == 1 && blur != appliedBlur)) {
@@ -153,7 +236,9 @@ object ProcessorFactory {
             return if (output == input) texture else bridge.flip(output, width, height, 1)
         }
         override fun status() = if (missingMakeup) "妆容资源不完整，请重新安装完整示例" else
+            (if (appliedAnchorHud && anchorSummary.isNotEmpty()) "$anchorSummary  ·  " else "") +
             (when (activeChromaMode) { 1 -> "绿幕 · "; 2 -> "蓝幕 · "; else -> "" }) +
+            (when (activeLowLight) { "auto" -> "暗光 · "; "night" -> "夜播 · "; "backlit" -> "逆光 · "; else -> "" }) +
             (if (engine.faceDetected) "已识别 ${engine.faceCount} 人脸" else "将面部放入画面") +
             "  ·  ${engine.lastCostMs.roundToInt()} ms"
         override fun resetTracking() = engine.resetSmoothing()
