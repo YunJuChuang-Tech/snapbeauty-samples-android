@@ -65,7 +65,7 @@ class EffectState private constructor(
         fun defaults() = EffectState(
             mapOf(
                 "smooth" to .65f, "white" to .35f, "rosy" to .1f,
-                "slim" to .18f, "cheekV" to .50f, "cheekShort" to .14f, "chin" to .44f,
+                "slim" to .18f, "cheekV" to .22f, "cheekShort" to .14f, "chin" to .44f,
                 "eyes" to .18f, "eyeCircle" to .10f, "nose" to .14f,
                 "makeup" to .6f, "sharpen" to .40f, "delspot" to .38f, "removePouch" to .45f, "removeNasolabial" to .35f,
                 "faceThree" to .28f, "eyeBright" to .28f, "aegyoSal" to .9f, "clarity" to .12f
@@ -75,7 +75,7 @@ class EffectState private constructor(
         fun maleDefaults() = EffectState(
             mapOf(
                 "smooth" to .65f, "white" to .35f, "rosy" to .12f,
-                "slim" to .14f, "cheekV" to .36f, "cheekShort" to .08f, "eyes" to .18f, "nose" to .14f,
+                "slim" to .14f, "cheekV" to .16f, "cheekShort" to .08f, "eyes" to .18f, "nose" to .14f,
                 "makeup" to .6f, "delspot" to .48f, "removePouch" to .55f, "removeNasolabial" to .35f,
                 "faceThree" to .18f, "eyeBright" to .28f, "aegyoSal" to .4f,
                 "sharpen" to .22f, "clarity" to .06f, "lipstick:coral" to .26f
