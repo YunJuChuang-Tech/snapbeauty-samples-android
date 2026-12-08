@@ -19,10 +19,26 @@ android {
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    buildTypes { release { minifyEnabled false } }
+    buildTypes {
+        // Never silently sign this application ID with Android's default debug key.
+        debug { signingConfig null }
+        release { minifyEnabled false }
+    }
     lint { abortOnError true }
     sourceSets.main.assets.srcDir(rootProject.file('.local/license-assets'))
     if (cameraOnly) { sourceSets.main.manifest.srcFile('src/cameraOnly/AndroidManifest.xml') }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        variant.outputs.each { output -> output.versionCode.set(22) }
+    }
+}
+
+// Optional machine-local signing configuration; the key and password stay outside Git.
+def sampleSigning = rootProject.file('.local/official-signing.gradle')
+if (sampleSigning.isFile()) {
+    apply from: sampleSigning
 }
 
 kotlin {
@@ -39,8 +55,9 @@ dependencies {
             implementation files(localSegAar)
         }
     } else {
-        implementation 'cn.snapbeauty:snapbeauty-android:1.4.3'
+        implementation 'cn.snapbeauty:snapbeauty-android:1.4.5'
     }
+    implementation 'com.github.Justson:Downloader:v5.0.6-androidx'
     if (!cameraOnly) {
         implementation 'com.tencent.liteav:LiteAVSDK_TRTC:13.5.0.20670'
         implementation 'io.agora.rtc:full-rtc-basic:4.6.4'

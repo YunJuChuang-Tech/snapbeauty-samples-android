@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "snapbeauty_hand",
+  "version": "1.0.0",
+  "bundleUrl": "https://downloads.snapbeauty.cn/samples/hand/v1/snapbeauty_hand.bundle",
+  "bundleBytes": 5829072,
+  "bundleSha256": "c5b72b905e7aa9978ff572385f9d91870a4f4c2688e0f296cd21217c4e6315ef"
+}

@@ -2,7 +2,7 @@ package ai.snapbeauty.samples
 
 data class EffectParameter(val key: String, val name: String, val neutral: Float = 0f)
 data class EffectChoice(val key: String?, val name: String, val makeupFilter: String? = null)
-data class EffectResources(val styles: List<EffectChoice>, val filters: List<EffectChoice>, val makeupIssue: String? = null) {
+data class EffectResources(val styles: List<EffectChoice>, val filters: List<EffectChoice>, val makeupIssue: String? = null, val stickers: List<EffectChoice> = EffectCatalog.stickers, val gestures: List<EffectChoice> = EffectCatalog.gestures) {
     /** First visit opens with the first complete style, so makeup is visible without hunting for it. */
     fun defaults() = EffectState.defaults().selectStyle(if (makeupIssue == null) styles.firstOrNull { it.key != null } else null)
     fun preset(male: Boolean) = if (male) EffectState.maleDefaults() else defaults()
@@ -33,6 +33,10 @@ object EffectCatalog {
         EffectChoice(null, "关闭"), EffectChoice("cat_ears", "猫耳"),
         EffectChoice("cyber_glasses", "赛博眼镜"), EffectChoice("star_bandaid", "星星创可贴"),
         EffectChoice("anchor_hud", "锚点 HUD")
+    )
+    val gestures = listOf(
+        EffectChoice(null, "关闭"),
+        EffectChoice("anchor_hud", "手势 HUD")
     )
     val lowLights = listOf(
         EffectChoice(null, "关闭"), EffectChoice("auto", "智能暗光"),

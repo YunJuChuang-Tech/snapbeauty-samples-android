@@ -49,7 +49,7 @@ class EffectState private constructor(
     fun withBlush(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, key?.takeIf { selected -> EffectCatalog.blushes.any { it.key == selected } }, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
     fun withEyebrow(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, key?.takeIf { selected -> EffectCatalog.eyebrows.any { it.key == selected } }, eyeMakeup, sticker, anchorHud, lowLight)
     fun withEyeMakeup(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, key?.takeIf { selected -> EffectCatalog.eyeMakeups.any { it.key == selected } }, sticker, anchorHud, lowLight)
-    fun withSticker(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, key?.takeIf { selected -> selected != "anchor_hud" && EffectCatalog.stickers.any { it.key == selected } }, anchorHud, lowLight)
+    fun withSticker(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, key?.takeIf { selected -> selected != "anchor_hud" && selected.isNotBlank() }, anchorHud, lowLight)
     fun withAnchorHud(enabled: Boolean) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, enabled, lowLight)
     fun withLowLight(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, key?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } })
     fun withTracking(faces: Int, budget: Float) = EffectState(values, style, filter, faces.coerceIn(1, 4), if (budget.isFinite()) budget.coerceAtLeast(0f) else 1000f / 30, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
@@ -97,7 +97,7 @@ class EffectState private constructor(
                 saved.getString("effectBlush")?.takeIf { selected -> EffectCatalog.blushes.any { it.key == selected } },
                 saved.getString("effectEyebrow")?.takeIf { selected -> EffectCatalog.eyebrows.any { it.key == selected } },
                 saved.getString("effectEyeMakeup")?.takeIf { selected -> EffectCatalog.eyeMakeups.any { it.key == selected } },
-                saved.getString("effectSticker")?.takeIf { selected -> selected != "anchor_hud" && EffectCatalog.stickers.any { it.key == selected } },
+                saved.getString("effectSticker")?.takeIf { selected -> selected != "anchor_hud" && selected.isNotBlank() },
                 saved.getBoolean("effectAnchorHud", false),
                 saved.getString("effectLowLight")?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } },
             ).withTracking(saved.getInt("effectFaces", 2), saved.getFloat("effectBudget", 1000f / 30))

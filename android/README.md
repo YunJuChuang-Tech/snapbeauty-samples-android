@@ -6,7 +6,7 @@
 
 - JDK 17、Android SDK 36，Android 8.0 / API 26 及以上、OpenGL ES 3.0。
 - Kotlin 2.3.10、AGP 8.13.2、Gradle Wrapper 8.13。
-- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.4.3`；SDK 使用及再分发遵循其自身条款。
+- Gradle 从 Maven 仓库解析 `cn.snapbeauty:snapbeauty-android:1.4.5`；SDK 使用及再分发遵循其自身条款。
 - 以后统一仅打包 `arm64-v8a` 单一 ABI 架构，控制安装包体积。
 - 通过 `ANDROID_HOME` 或不提交的 `android/local.properties` 指定 Android SDK。
 
@@ -17,7 +17,7 @@ Android Studio 打开本目录，或在仓库根目录执行：
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Debug 产物为 `android/app/build/outputs/apk/debug/app-debug.apk`，版本 `0.3.6`。它覆盖原美颜美妆主版，保留该包数据；旧 `.preview`、`.trtc`、`.agora`、`.zego` 包需单独卸载，不再使用。
+Debug 构建不再使用 Android 默认调试签名。本机在 Git 忽略的 `android/.local/official-signing.gradle` 中配置官网证书后，产物为 `android/app/build/outputs/apk/debug/app-debug.apk`，可覆盖相同签名且版本码不高于 22 的官网包。未配置时 Debug 产物未签名，不能安装；密钥和密码不得提交至 Git。此前以不同调试证书安装的同包名应用无法覆盖，需要先卸载，卸载会清除应用数据。
 
 新版 SDK 启动时通过 `SampleApplication` 初始化。使用者须自行获取与自身包名/签名证书绑定的有效授权，并保存到忽略的 `android/.local/license-assets/snapbeauty.license`，构建时会将其加入 assets。仓库不提供授权文件。缺失或无效时直接返回原图，`setLicenseErrorListener` 在主线程回调具体错误状态，不添加水印。
 

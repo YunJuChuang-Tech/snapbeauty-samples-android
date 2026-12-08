@@ -17,14 +17,28 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 object ProcessorFactory {
+    private val stickerExtractionLock = Any()
+
     fun resources(context: Context): EffectResources {
         // SDK built-in LUTs plus the CC BY-SA host pack this app registers itself (HostFilters).
         val filters = (HostFilters.builtIn(context.assets) + HostFilters.ids(context.assets)).distinct().sorted()
             .map { EffectChoice(it, EffectCatalog.filterName(it)) }
         val makeup = MakeupAssets.load(context.assets)
+        val (stickers, gestures) = stickerAndGestureChoices(context)
         return EffectResources(listOf(EffectChoice(null, "无妆")) + makeup.choices,
             listOf(EffectChoice(null, "原色")) + filters,
-            if (makeup.complete) null else "妆容资源不完整，请重新安装完整示例")
+            if (makeup.complete) null else "妆容资源不完整，请重新安装完整示例", stickers, gestures)
+    }
+    private fun stickerAndGestureChoices(context: Context): Pair<List<EffectChoice>, List<EffectChoice>> {
+        val stickers = mutableListOf(EffectChoice(null, "关闭"))
+        val gestures = mutableListOf(EffectChoice(null, "关闭"))
+        StickerAssetManager.specs(context).forEach { spec ->
+            val choice = EffectChoice(spec.id, spec.name)
+            if (spec.isGesture) gestures.add(choice) else stickers.add(choice)
+        }
+        stickers.add(EffectChoice("anchor_hud", "锚点 HUD"))
+        gestures.add(EffectChoice("anchor_hud", "手势 HUD"))
+        return stickers to gestures
     }
     internal fun faceParams(state: EffectState) = FaceParams(
                 faceSlimming = state.slim, faceVTaper = state.value("cheekV"), faceNarrowing = state.value("cheekNarrow"), faceShortening = state.value("cheekShort"),
@@ -43,6 +57,22 @@ object ProcessorFactory {
         private val makeup = MakeupAssets.load(context.assets)
         private val engine = SnapBeautyEngine(context.applicationContext).also { HostFilters.register(context.assets, it) }
         private val bridge = SdkTextureBridge()
+        private var appliedHandBundlePath: String? = null
+        private fun configureHandBundle() {
+            val localPath = StickerAssetManager.cachedHandBundle(context)?.absolutePath ?: runCatching {
+                val dir = File(context.cacheDir, "hand_bundle_v1").apply { mkdirs() }
+                val target = File(dir, "snapbeauty_hand.bundle")
+                if (!target.isFile || target.length() == 0L) {
+                    context.assets.open("hand/snapbeauty_hand.bundle").use { input -> target.outputStream().use { input.copyTo(it) } }
+                }
+                target.takeIf { it.isFile && it.length() > 0L }?.absolutePath
+            }.getOrNull() ?: return
+            if (localPath == appliedHandBundlePath) return
+            runCatching {
+                engine.javaClass.getMethod("setHandBundle", String::class.java).invoke(engine, localPath)
+                appliedHandBundlePath = localPath
+            }.onFailure { android.util.Log.w("SnapBeautySample", "Hand bundle unavailable", it) }
+        }
         private var missingMakeup = false
         private var neutral = false
         private var appliedBackground = -1
@@ -58,27 +88,41 @@ object ProcessorFactory {
         private val dynBytes = ByteArray(dynSide * dynSide * 4)
         private val dynBuf = ByteBuffer.allocateDirect(dynBytes.size)
         private val startMs = System.nanoTime() / 1_000_000L
-        private fun extractStickerPack(packId: String): String? = extractedStickers.getOrPut(packId) {
-            val assetDir = "stickers/$packId"
-            val outDir = File(context.applicationContext.cacheDir, assetDir)
-            fun copyTree(srcAsset: String, dstFile: File) {
-                val children = context.assets.list(srcAsset)
-                if (!children.isNullOrEmpty()) {
-                    dstFile.mkdirs()
-                    for (child in children) copyTree("$srcAsset/$child", File(dstFile, child))
-                } else {
-                    dstFile.parentFile?.mkdirs()
-                    if (!dstFile.isFile || dstFile.length() <= 0L) {
-                        context.assets.open(srcAsset).use { input ->
-                            dstFile.outputStream().use { output -> input.copyTo(output) }
-                        }
+        private fun resolveStickerPath(packId: String): String? {
+            StickerAssetManager.cachedFile(context, packId)?.let { return it.absolutePath }
+            if (StickerAssetManager.spec(context, packId)?.archiveUrl != null) return null
+            return extractStickerPack(packId)
+        }
+        private fun extractStickerPack(packId: String): String? {
+            extractedStickers[packId]?.let { return it }
+            return runCatching {
+                val assetDir = "stickers/$packId"
+                val config = context.assets.open("$assetDir/config.json").use { it.readBytes() }
+                val revision = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(config).joinToString("") { "%02x".format(it) }
+                val outDir = File(context.applicationContext.cacheDir, "stickers-v2/$packId/$revision")
+                val ready = File(outDir, ".complete")
+
+                fun copyTree(src: String, dst: File) {
+                    val children = context.assets.list(src).orEmpty()
+                    if (children.isEmpty()) {
+                        dst.parentFile?.mkdirs()
+                        context.assets.open(src).use { input -> dst.outputStream().use { input.copyTo(it) } }
+                    } else {
+                        children.forEach { child -> copyTree("$src/$child", File(dst, child)) }
                     }
                 }
-            }
-            runCatching { copyTree(assetDir, outDir) }
-            val cfg = File(outDir, "config.json")
-            if (cfg.isFile) outDir.absolutePath else ""
-        }.takeIf { it.isNotEmpty() }
+
+                // An APK update can keep the same pack ID while replacing its config and frames.
+                synchronized(stickerExtractionLock) {
+                    if (!ready.isFile) {
+                        copyTree(assetDir, outDir)
+                        ready.createNewFile()
+                    }
+                }
+                outDir.absolutePath.also { extractedStickers[packId] = it }
+            }.onFailure { android.util.Log.w("SnapBeautySample", "Could not extract sticker $packId", it) }.getOrNull()
+        }
         private fun updateDynamicBackgroundTexture() {
             val t = ((System.nanoTime() / 1_000_000L - startMs) * 0.001f)
             val s = dynSide.toFloat()
@@ -159,11 +203,18 @@ object ProcessorFactory {
             }
             if (state.sticker != appliedSticker) {
                 val packId = state.sticker
-                if (packId == null) engine.clearSticker() else engine.setSticker(extractStickerPack(packId))
+                val path = if (packId != null) resolveStickerPath(packId) else null
+                if (path != null) {
+                    configureHandBundle()
+                    engine.setSticker(path)
+                } else {
+                    engine.clearSticker()
+                }
                 appliedSticker = packId
             }
             if (state.anchorHud != appliedAnchorHud) {
                 appliedAnchorHud = state.anchorHud
+                if (appliedAnchorHud) configureHandBundle()
                 if (!appliedAnchorHud) {
                     anchorSummary = ""
                     engine.setFaceAnchorListener(null)

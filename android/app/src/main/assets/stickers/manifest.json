@@ -1,0 +1,556 @@
+{
+  "schema": 1,
+  "cdnBase": "https://downloads.snapbeauty.cn/samples/stickers/v1",
+  "packs": [
+    {
+      "id": "silver_moon",
+      "version": "1.2.0",
+      "name": "银月 · 比耶",
+      "category": "gesture",
+      "description": "眼尾银月与珍珠，比耶让银蓝星轨扫过镜头",
+      "triggers": [
+        "gesture_victory"
+      ],
+      "preview": "silver_moon-1.2.0.png",
+      "layerCount": 3,
+      "frameCount": 39,
+      "bytes": 4133661,
+      "configSha256": "b801bd39ad482894cbc480fdea13b7c79f7b7c6966908135ee8fabdb3131154a",
+      "archiveFormat": "bundle",
+      "archiveFile": "silver_moon-1.2.0.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/silver_moon-1.2.0.bundle",
+      "archiveBytes": 4141018,
+      "archiveSha256": "6b3cf471d72e5c2b30ff3bca706098f7a836ce2ffcac175269bee698c9b597e5"
+    },
+    {
+      "id": "citrus_soda",
+      "version": "1.2.0",
+      "name": "柚子汽水 · OK",
+      "category": "gesture",
+      "description": "双颊金色柚子，比 OK 时泡泡和柚子浪花涌进画面",
+      "triggers": [
+        "gesture_ok"
+      ],
+      "preview": "citrus_soda-1.2.0.png",
+      "layerCount": 4,
+      "frameCount": 40,
+      "bytes": 4588555,
+      "configSha256": "8f689fc64a7e9219fb3242063820ce09ed417be0d516556ce5b323b4b0bfef85",
+      "archiveFormat": "bundle",
+      "archiveFile": "citrus_soda-1.2.0.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/citrus_soda-1.2.0.bundle",
+      "archiveBytes": 4595915,
+      "archiveSha256": "112af4fec138aa6847b457b42322d7a8749cfa2556dc313d26250eaaf2f0a63c"
+    },
+    {
+      "id": "ink_butterflies",
+      "version": "1.2.0",
+      "name": "墨蝶 · 张手",
+      "category": "gesture",
+      "description": "眼尾紫墨蝴蝶，张开手掌让蝶群和烟雾铺开",
+      "triggers": [
+        "gesture_palm"
+      ],
+      "preview": "ink_butterflies-1.2.0.png",
+      "layerCount": 3,
+      "frameCount": 39,
+      "bytes": 4502440,
+      "configSha256": "87ff92f4061dd11bd2a590de68147f9e922810ad69f38ad4c6d6a82d5e02fddc",
+      "archiveFormat": "bundle",
+      "archiveFile": "ink_butterflies-1.2.0.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/ink_butterflies-1.2.0.bundle",
+      "archiveBytes": 4509801,
+      "archiveSha256": "9a8a21ba8cb6aee979e4d381a590e0e26937b12b8b35a1d621be5dcf44aacf5d"
+    },
+    {
+      "id": "crystal_blossom",
+      "version": "1.2.0",
+      "name": "琉璃花 · 比心",
+      "category": "gesture",
+      "description": "脸颊琉璃花，单手比心让粉晶和玻璃花瓣漫过镜头",
+      "triggers": [
+        "gesture_heart"
+      ],
+      "preview": "crystal_blossom-1.2.0.png",
+      "layerCount": 3,
+      "frameCount": 39,
+      "bytes": 4457180,
+      "configSha256": "e3123877aad98457a2e8071f58f3fc4758d68c90014e08254713ba910764fb62",
+      "archiveFormat": "bundle",
+      "archiveFile": "crystal_blossom-1.2.0.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/crystal_blossom-1.2.0.bundle",
+      "archiveBytes": 4464544,
+      "archiveSha256": "cee4d4fe099f6339aec48732a672edd6be93f86e0a0544567a4d48587e7fbc3b"
+    },
+    {
+      "id": "cat_ears",
+      "version": "1.0.0",
+      "name": "萌系猫耳",
+      "category": "face",
+      "description": "动态抖动毛绒猫耳头箍与贴面粉鼻胡须",
+      "preview": "cat_ears/preview.png",
+      "triggers": [
+        "always"
+      ],
+      "layerCount": 2,
+      "frameCount": 13,
+      "bytes": 483893,
+      "configSha256": "d43a659745a2dd4376ca9643224e3bb4ceac337a90d820bfbb4f2cc6e3642203",
+      "archiveFormat": "bundle",
+      "archiveFile": "cat_ears.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/cat_ears.bundle",
+      "archiveBytes": 486647,
+      "archiveSha256": "b3ef0f3011d8b185aa3a622f68f56754f4f2bf66d1864c26cc9d762f92f9e410"
+    },
+    {
+      "id": "cyber_glasses",
+      "version": "1.0.0",
+      "name": "赛博眼镜",
+      "category": "face",
+      "description": "双色霓虹墨镜，眨眼触发镜片扫光动画",
+      "preview": "cyber_glasses/preview.png",
+      "triggers": [
+        "always",
+        "blink"
+      ],
+      "layerCount": 2,
+      "frameCount": 11,
+      "bytes": 107356,
+      "configSha256": "06b2bcf0b1e2ed1d5ef40a62a1a11cbf509414c44f83058ebe35eb17bdad23b3",
+      "archiveFormat": "bundle",
+      "archiveFile": "cyber_glasses.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/cyber_glasses.bundle",
+      "archiveBytes": 109760,
+      "archiveSha256": "a643ebf62008b14f901b83a8c7a473cd2546cb86b436d9e058afa54c681251bd"
+    },
+    {
+      "id": "star_bandaid",
+      "version": "1.0.0",
+      "name": "星星创可贴",
+      "category": "face",
+      "description": "双颊贴面创可贴与爱心，张嘴触发彩虹喷泉及闪星边框",
+      "preview": "star_bandaid/preview.png",
+      "triggers": [
+        "always",
+        "mouth_open"
+      ],
+      "layerCount": 4,
+      "frameCount": 22,
+      "bytes": 247444,
+      "configSha256": "bdd33da20b3030807b8d580d8c0a0c670db153526beaf82261ddb988ab2ecb7f",
+      "archiveFormat": "bundle",
+      "archiveFile": "star_bandaid.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/star_bandaid.bundle",
+      "archiveBytes": 251837,
+      "archiveSha256": "9791dc05349829ca0fb0f4937ffb8ff9883bad01db473da030b454cad5513ab2"
+    },
+    {
+      "id": "bunny_crown",
+      "version": "1.0.0",
+      "name": "兔耳皇冠",
+      "category": "face",
+      "description": "摇曳长兔耳与镶钻金冠，点头触发钻星光环",
+      "preview": "bunny_crown/preview.png",
+      "triggers": [
+        "always",
+        "head_nod"
+      ],
+      "layerCount": 2,
+      "frameCount": 22,
+      "bytes": 398612,
+      "configSha256": "d63f50a0629d062c0569eadbe54d0f5770f6f6deedb95f73ccb41863fad0f347",
+      "archiveFormat": "bundle",
+      "archiveFile": "bunny_crown.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/bunny_crown.bundle",
+      "archiveBytes": 402988,
+      "archiveSha256": "0d73a959dc4c45485bef1035b44faddfe7cacb1b3852a284f9d40e0a0954774d"
+    },
+    {
+      "id": "angel_halo",
+      "version": "1.0.0",
+      "name": "天使光环",
+      "category": "face",
+      "description": "悬浮暖金圣洁光环与脸颊珠光星芒",
+      "preview": "angel_halo/preview.png",
+      "triggers": [
+        "always"
+      ],
+      "layerCount": 3,
+      "frameCount": 14,
+      "bytes": 522296,
+      "configSha256": "e449434c7f2143a3d2f95562f398d291f3b8248cc7e8fa377cf8a1e34cebdccb",
+      "archiveFormat": "bundle",
+      "archiveFile": "angel_halo.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/angel_halo.bundle",
+      "archiveBytes": 525052,
+      "archiveSha256": "4d11e0013ea9b4258027cb91591d8a1c41daf56bc998d22b15fd34d677919ac4"
+    },
+    {
+      "id": "peach_freckles",
+      "version": "1.0.0",
+      "name": "蜜桃雀斑",
+      "category": "face",
+      "description": "正片叠底自然元气雀斑、水蜜桃贴面与张嘴吹泡泡",
+      "preview": "peach_freckles/preview.png",
+      "triggers": [
+        "always",
+        "mouth_open"
+      ],
+      "layerCount": 3,
+      "frameCount": 14,
+      "bytes": 141304,
+      "configSha256": "87f0fcfc533bbc0ac388133ee76d684095b2251700bc00c79a9ef3b00a86dbb2",
+      "archiveFormat": "bundle",
+      "archiveFile": "peach_freckles.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/peach_freckles.bundle",
+      "archiveBytes": 144255,
+      "archiveSha256": "0792cad60009932e5be82024f4f0bccf5af99cd23dabaef0c6b2ac01e9987281"
+    },
+    {
+      "id": "fox_spirit",
+      "version": "1.0.0",
+      "name": "九尾狐耳",
+      "category": "face",
+      "description": "摇曳赤焰九尾狐耳与眉心红金仙纹",
+      "preview": "fox_spirit/preview.png",
+      "triggers": [
+        "always"
+      ],
+      "layerCount": 2,
+      "frameCount": 13,
+      "bytes": 687303,
+      "configSha256": "b0024e63523d8a5b50ae527b39e24265bfb45e6566ed26180629d5d7e91f8790",
+      "archiveFormat": "zip",
+      "archiveFile": "fox_spirit.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/fox_spirit.zip",
+      "archiveBytes": 688030,
+      "archiveSha256": "60faedcc72378cd1270a1ee8604a8854682a399312886e4f7b87a662dee8492f"
+    },
+    {
+      "id": "devil_horns",
+      "version": "1.0.0",
+      "name": "小恶魔角",
+      "category": "face",
+      "description": "暗红立体恶魔角与脸颊蝠翼纹，眨眼触发闪电火花",
+      "preview": "devil_horns/preview.png",
+      "triggers": [
+        "always",
+        "blink"
+      ],
+      "layerCount": 4,
+      "frameCount": 20,
+      "bytes": 471036,
+      "configSha256": "e8ea0b56d66a36e7d410b66fea011cbd3ce94473b7c409b2c78924bb79919501",
+      "archiveFormat": "zip",
+      "archiveFile": "devil_horns.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/devil_horns.zip",
+      "archiveBytes": 471542,
+      "archiveSha256": "4bec2283c095069af23ef81f6446c93f0fa70282570ac0cda442008eea454720"
+    },
+    {
+      "id": "butterfly_crown",
+      "version": "1.0.0",
+      "name": "蝴蝶花环",
+      "category": "face",
+      "description": "金粉花环与振翅灵蝶，点头触发花瓣雨",
+      "preview": "butterfly_crown/preview.png",
+      "triggers": [
+        "always",
+        "head_nod"
+      ],
+      "layerCount": 2,
+      "frameCount": 22,
+      "bytes": 371937,
+      "configSha256": "e0eb26dded0609312812c1574be232beea2b36ab6c85b47d2bea02e48ee19c0f",
+      "archiveFormat": "zip",
+      "archiveFile": "butterfly_crown.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/butterfly_crown.zip",
+      "archiveBytes": 373687,
+      "archiveSha256": "9af1f5f2549289f6f4d99f87c61c2824a27b0a550b63f5205357e66a8c826325"
+    },
+    {
+      "id": "pixel_shades",
+      "version": "1.0.0",
+      "name": "像素墨镜",
+      "category": "face",
+      "description": "复古 8-bit 像素墨镜扫光，眨眼触发酷炫镜片闪星",
+      "preview": "pixel_shades/preview.png",
+      "triggers": [
+        "always",
+        "blink"
+      ],
+      "layerCount": 2,
+      "frameCount": 18,
+      "bytes": 20917,
+      "configSha256": "169ab12d9a6a640d7ce48d0eb4bcf0f33f7b929ce10f98f39bdfbafe7bc02232",
+      "archiveFormat": "zip",
+      "archiveFile": "pixel_shades.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/pixel_shades.zip",
+      "archiveBytes": 22081,
+      "archiveSha256": "9d93a3c18e2498974bd9aa555963bc7ae1d85de718a25995cc1122a48af1d2d2"
+    },
+    {
+      "id": "panda_hood",
+      "version": "1.0.0",
+      "name": "国宝熊猫",
+      "category": "face",
+      "description": "软萌熊猫圆耳、黑鼻头与竹叶腮红，张嘴触发翠竹星闪",
+      "preview": "panda_hood/preview.png",
+      "triggers": [
+        "always",
+        "mouth_open"
+      ],
+      "layerCount": 5,
+      "frameCount": 21,
+      "bytes": 217570,
+      "configSha256": "389dd9cb9afaecacbefaf190fe9430f8cbbec2b65d5609065fc9b38d0ca19d36",
+      "archiveFormat": "zip",
+      "archiveFile": "panda_hood.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/panda_hood.zip",
+      "archiveBytes": 217827,
+      "archiveSha256": "ebe85cc783a769f19bb994862c7a0e3cb86717ff2e2ec10803e6452fd0bd304b"
+    },
+    {
+      "id": "sakura_fairy",
+      "version": "1.0.0",
+      "name": "樱花仙子",
+      "category": "face",
+      "description": "眉心樱花花钿与双颊落樱贴纸，张嘴触发满屏樱花雨",
+      "preview": "sakura_fairy/preview.png",
+      "triggers": [
+        "always",
+        "mouth_open"
+      ],
+      "layerCount": 4,
+      "frameCount": 15,
+      "bytes": 53231,
+      "configSha256": "c7c8452cbc8191d105fe1feb4d37b00ea7361f1b2fb65c28360f66765abf2b09",
+      "archiveFormat": "zip",
+      "archiveFile": "sakura_fairy.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v1/sakura_fairy.zip",
+      "archiveBytes": 53430,
+      "archiveSha256": "db71cd98448263aaa71b2ab607ccc99c9e49d9ed1c60f0c208bd546c207d7ca7"
+    },
+    {
+      "id": "heart_bloom",
+      "version": "1.0.0",
+      "name": "比心绽放",
+      "category": "gesture",
+      "description": "单手比心或双手大心触发粉金爱心波纹绽放",
+      "preview": "heart_bloom/preview.png",
+      "triggers": [
+        "gesture_heart",
+        "gesture_two_hand_heart"
+      ],
+      "layerCount": 2,
+      "frameCount": 24,
+      "bytes": 813312,
+      "configSha256": "ff9bef2109cb1daeb94d5740a6006d89baadeefb57e73ff3ee611b31c3d34c42",
+      "archiveFormat": "bundle",
+      "archiveFile": "heart_bloom.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/heart_bloom.bundle",
+      "archiveBytes": 818036,
+      "archiveSha256": "52284f9235516f75b4598741da299d126dc07e292cbd509cee5ec66170191b60"
+    },
+    {
+      "id": "victory_stars",
+      "version": "1.0.0",
+      "name": "比耶星闪",
+      "category": "gesture",
+      "description": "比耶（V 字）手势触发霓虹彩星旋转爆闪",
+      "preview": "victory_stars/preview.png",
+      "triggers": [
+        "gesture_victory"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 430097,
+      "configSha256": "6b8630d8c7875e25d801bba89ae3f559fd688eb60b48aa22ab4a65f495a808a9",
+      "archiveFormat": "bundle",
+      "archiveFile": "victory_stars.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/victory_stars.bundle",
+      "archiveBytes": 432699,
+      "archiveSha256": "ce96b8f82d9eb4628d13baf0e9eb1ba2a0f534a96738d05529d49532cf30e16e"
+    },
+    {
+      "id": "thumbs_trophy",
+      "version": "1.0.0",
+      "name": "金赞光环",
+      "category": "gesture",
+      "description": "点赞手势触发金色放射光环与星辉勋章",
+      "preview": "thumbs_trophy/preview.png",
+      "triggers": [
+        "gesture_thumbs_up"
+      ],
+      "layerCount": 1,
+      "frameCount": 10,
+      "bytes": 518075,
+      "configSha256": "d7f79815d9e880ac456ac29ddbc288633405705174fcaf007c818787af5e2c55",
+      "archiveFormat": "bundle",
+      "archiveFile": "thumbs_trophy.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/thumbs_trophy.bundle",
+      "archiveBytes": 520332,
+      "archiveSha256": "f52816ec19f24067b508374ddb571bf68104243f544842ed6d6b457b21da4e8f"
+    },
+    {
+      "id": "ok_portal",
+      "version": "1.0.0",
+      "name": "OK 彩虹圈",
+      "category": "gesture",
+      "description": "OK 手势在指环中心绽放旋转霓虹彩虹魔法圈",
+      "preview": "ok_portal/preview.png",
+      "triggers": [
+        "gesture_ok"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 536719,
+      "configSha256": "c67e53464082be28ada1deba10f08819e50346b962af599691b4c541dc5cf624",
+      "archiveFormat": "bundle",
+      "archiveFile": "ok_portal.bundle",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/ok_portal.bundle",
+      "archiveBytes": 539281,
+      "archiveSha256": "5d71dbd99b84c57d80e89cd142083d2b5dc79c74ba2a46efa7d69fa771fa88f7"
+    },
+    {
+      "id": "palm_magic",
+      "version": "1.0.0",
+      "name": "掌心法阵",
+      "category": "gesture",
+      "description": "张开手掌在掌心展开青紫发光旋转魔法星阵",
+      "preview": "palm_magic/preview.png",
+      "triggers": [
+        "gesture_palm"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 967435,
+      "configSha256": "52bd0dd391c033c94ac1bde6b0d23d6895126dfdd642666fe637bf9d4b19b840",
+      "archiveFormat": "zip",
+      "archiveFile": "palm_magic.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/palm_magic.zip",
+      "archiveBytes": 968376,
+      "archiveSha256": "9a79f5fad10a22005c123445e3cbd71f25c5ba9db69684cd9ecfb906aac606b8"
+    },
+    {
+      "id": "power_burst",
+      "version": "1.0.0",
+      "name": "能量重拳",
+      "category": "gesture",
+      "description": "握拳触发炽焰冲击波与闪电能量脉冲",
+      "preview": "power_burst/preview.png",
+      "triggers": [
+        "gesture_fist"
+      ],
+      "layerCount": 1,
+      "frameCount": 10,
+      "bytes": 445802,
+      "configSha256": "6b25b367c3ecc368bac4f4ffa9eae08ba8128756ec5103bc812a5a65d08537e2",
+      "archiveFormat": "zip",
+      "archiveFile": "power_burst.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/power_burst.zip",
+      "archiveBytes": 446573,
+      "archiveSha256": "0e0bc6002a6fab8a5906665025cd8a49928338fe6b1e97e85eb2fa404a81f298"
+    },
+    {
+      "id": "magic_wand",
+      "version": "1.0.0",
+      "name": "指尖星尘",
+      "category": "gesture",
+      "description": "单指指上在食指尖点亮流星魔法星尘",
+      "preview": "magic_wand/preview.png",
+      "triggers": [
+        "gesture_point"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 370836,
+      "configSha256": "f3daefd0643dce9506c77d672fb89d6410c8b253b1e92f94fd50a38daa224aa3",
+      "archiveFormat": "zip",
+      "archiveFile": "magic_wand.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/magic_wand.zip",
+      "archiveBytes": 371755,
+      "archiveSha256": "4489c43305287b619389f5b82f03076f3253c75b3e9f150c6207b2056d54c8b3"
+    },
+    {
+      "id": "rock_neon",
+      "version": "1.0.0",
+      "name": "摇滚霓虹",
+      "category": "gesture",
+      "description": "爱你/摇滚手势触发霓虹闪电与跃动音符特效",
+      "preview": "rock_neon/preview.png",
+      "triggers": [
+        "gesture_love"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 232976,
+      "configSha256": "c38385b8ccf58535ddffb6250b0a6abf0b07b5608beaadca36b257c32fcea3ab",
+      "archiveFormat": "zip",
+      "archiveFile": "rock_neon.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/rock_neon.zip",
+      "archiveBytes": 233913,
+      "archiveSha256": "6d0a18e678973668fddeb4787b3a0e98ca42dac9df3066a2dee02d8a32c03170"
+    },
+    {
+      "id": "six_fireworks",
+      "version": "1.0.0",
+      "name": "666 烟花",
+      "category": "gesture",
+      "description": "比出 666 手势触发，霓虹 666 徽章与炫彩烟花绽放",
+      "preview": "six_fireworks/preview.png",
+      "triggers": [
+        "gesture_666"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 429221,
+      "configSha256": "277737ee5f80f0dca232bf4b928444a263534f141cd5a79adca8e902ffd2e36f",
+      "archiveFormat": "zip",
+      "archiveFile": "six_fireworks.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/six_fireworks.zip",
+      "archiveBytes": 430140,
+      "archiveSha256": "68975fb5a01c6ac263c361aa3c6debe1bb7dde42ae28d19ee7dd92d861c112ad"
+    },
+    {
+      "id": "gongshou_fortune",
+      "version": "1.0.0",
+      "name": "抱拳恭喜",
+      "category": "gesture",
+      "description": "双手抱拳作揖触发，喜庆红金元宝光环与星芒祝福",
+      "preview": "gongshou_fortune/preview.png",
+      "triggers": [
+        "gesture_fist_palm"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 665338,
+      "configSha256": "aa04301b0ab3e44585dfe3962d61be48a9186704cc70da535be4d29cc500a9f3",
+      "archiveFormat": "zip",
+      "archiveFile": "gongshou_fortune.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/gongshou_fortune.zip",
+      "archiveBytes": 666302,
+      "archiveSha256": "b7305adfe53596a6cda9b16d895cc7b3f2ba00d7b8337023c06eb09afa262d6c"
+    },
+    {
+      "id": "namaste_lotus",
+      "version": "1.0.0",
+      "name": "合十莲光",
+      "category": "gesture",
+      "description": "双手合十触发，璀璨金粉莲花与圣洁星芒光环绽放",
+      "preview": "namaste_lotus/preview.png",
+      "triggers": [
+        "gesture_namaste"
+      ],
+      "layerCount": 1,
+      "frameCount": 12,
+      "bytes": 744596,
+      "configSha256": "0c1b7ecf27acc581b076069ec8304373f4cfcb157364a7cce3244f1f09ee444e",
+      "archiveFormat": "zip",
+      "archiveFile": "namaste_lotus.zip",
+      "archiveUrl": "https://downloads.snapbeauty.cn/samples/stickers/v2/namaste_lotus.zip",
+      "archiveBytes": 745532,
+      "archiveSha256": "e99e52f8e8b4657c48f756a347d7e0f0c2353ce0efd10602d36320dfafe18101"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     var state = initial; private set
     var malePreset = false; private set
     private var group = 0
-    private val selected = IntArray(13)
+    private val selected = IntArray(14)
     private var available = true
     private val tabs = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val options = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -31,6 +31,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private val bottomBar = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val settings = Button(context)
     private var updating = false
+    private var pendingDownloadId: String? = null
+    private var lastProgressBucket = -1
     init {
         orientation = VERTICAL
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
@@ -55,7 +57,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         sliderRow.addView(restore, LayoutParams(-2, dp(28)))
         addView(sliderRow, LayoutParams(-1, dp(32)))
         addView(scroll, LayoutParams(-1, dp(36)))
-        listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "暗光", "背景", "追光", "绿幕").forEachIndexed { index, name ->
+        listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "手势", "暗光", "背景", "追光", "绿幕").forEachIndexed { index, name ->
             tabs.addView(text(name, 13).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { if (group != index) { group = index; render(); revealSelected(false) } } }, LayoutParams(-2, dp(32)))
         }
         bottomBar.addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }, LayoutParams(0, dp(32), 1f))
@@ -69,6 +71,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private fun currentDefaults() = effectResources.preset(malePreset)
     fun setAvailable(value: Boolean) { available = value; render() }
     fun applyGenderPreset(male: Boolean) {
+        pendingDownloadId = null
         malePreset = male
         state = effectResources.preset(male).withTracking(state.maxFaces, state.frameBudgetMs)
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
@@ -77,6 +80,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         changed(state); render(); revealSelected(false)
     }
     fun reset() {
+        pendingDownloadId = null
         state = currentDefaults(); selected.fill(0)
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
         selected[3] = effectResources.filters.indexOfFirst { it.key == state.filter }.coerceAtLeast(0)
@@ -86,7 +90,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     fun saveUi(out: Bundle) { out.putInt("effectTab", group); out.putIntArray("effectSelected", selected); out.putInt("effectScroll", scroll.scrollX); out.putBoolean("effectMalePreset", malePreset) }
     fun restoreUi(saved: Bundle?) {
         malePreset = saved?.getBoolean("effectMalePreset", false) ?: false
-        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 12) ?: 0
+        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 13) ?: 0
         saved?.getIntArray("effectSelected")?.let { arr -> arr.copyInto(selected, 0, 0, minOf(arr.size, selected.size)) }
         selected[0] = selected[0].coerceIn(0, EffectCatalog.skin.lastIndex); selected[1] = selected[1].coerceIn(0, EffectCatalog.shape.lastIndex)
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
@@ -112,10 +116,11 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         5 -> EffectCatalog.blushes
         6 -> EffectCatalog.eyebrows
         7 -> EffectCatalog.eyeMakeups
-        8 -> EffectCatalog.stickers
-        9 -> EffectCatalog.lowLights
-        10 -> EffectCatalog.backgrounds
-        11 -> EffectCatalog.studioLights
+        8 -> effectResources.stickers
+        9 -> effectResources.gestures
+        10 -> EffectCatalog.lowLights
+        11 -> EffectCatalog.backgrounds
+        12 -> EffectCatalog.studioLights
         else -> EffectCatalog.chromaKeys
     }
     private fun parameterKey() = when (group) {
@@ -128,10 +133,11 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         6 -> "eyebrowStrength"
         7 -> "eyeMakeupStrength"
         8 -> "sticker"
-        9 -> "lowLightStrength"
-        10 -> "backgroundBlur"
-        11 -> "studioStrength"
-        else -> when (selected[12]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
+        9 -> "gesture"
+        10 -> "lowLightStrength"
+        11 -> "backgroundBlur"
+        12 -> "studioStrength"
+        else -> when (selected[13]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
     }
     private fun render() {
         val bgMax = EffectCatalog.backgrounds.lastIndex
@@ -140,27 +146,131 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         selected[5] = EffectCatalog.blushes.indexOfFirst { it.key == state.blush }.coerceAtLeast(0)
         selected[6] = EffectCatalog.eyebrows.indexOfFirst { it.key == state.eyebrow }.coerceAtLeast(0)
         selected[7] = EffectCatalog.eyeMakeups.indexOfFirst { it.key == state.eyeMakeup }.coerceAtLeast(0)
-        selected[8] = EffectCatalog.stickers.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
-        selected[9] = EffectCatalog.lowLights.indexOfFirst { it.key == state.lowLight }.coerceAtLeast(0)
-        selected[10] = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
-        selected[11] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
+        selected[8] = effectResources.stickers.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
+        selected[9] = effectResources.gestures.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
+        selected[10] = EffectCatalog.lowLights.indexOfFirst { it.key == state.lowLight }.coerceAtLeast(0)
+        selected[11] = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
+        selected[12] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
         val chromaMode = (state.value("chromaMode") * 2).roundToInt().coerceIn(0, 2)
-        if (chromaMode == 0) selected[12] = 0 else if (selected[12] == 0) selected[12] = chromaMode
+        if (chromaMode == 0) selected[13] = 0 else if (selected[13] == 0) selected[13] = chromaMode
         for (i in 0 until tabs.childCount) (tabs.getChildAt(i) as TextView).apply { setTextColor(if (group == i) ACCENT else MUTED); setTypeface(null, if (group == i) Typeface.BOLD else Typeface.NORMAL); alpha = if (available) 1f else .4f }
         options.removeAllViews()
         val choices = choices()
         choices.forEachIndexed { index, choice ->
-            val isAnchorChip = group == 8 && choice.key == "anchor_hud"
+            val isStickerTab = group == 8 || group == 9
+            val isAnchorChip = isStickerTab && choice.key == "anchor_hud"
+            val isGestureHudNeedingHand = group == 9 && isAnchorChip && !StickerAssetManager.isHandBundleReady(context)
+            val packKey = choice.key
+            val isRemotePack = isStickerTab && packKey != null && !isAnchorChip
+            val downloadPct = when {
+                isRemotePack -> StickerAssetManager.downloadProgress(context, packKey)
+                group == 9 && isAnchorChip -> StickerAssetManager.handBundleProgress()
+                else -> null
+            }
+            val downloaded = when {
+                isRemotePack -> StickerAssetManager.isDownloaded(context, packKey)
+                isGestureHudNeedingHand -> false
+                else -> true
+            }
             val picked = if (isAnchorChip) state.anchorHud else index == selected[group]
-            val marked = (group < 2 && adjusted(choice.key)) || (group == 12 && chromaMode > 0 && index == chromaMode && !picked)
-            val option = text(choice.name, 11).apply {
+            val marked = (group < 2 && adjusted(choice.key)) ||
+                (group == 13 && chromaMode > 0 && index == chromaMode && !picked) ||
+                (downloadPct != null && !picked)
+            val chipLabel = when {
+                downloadPct != null -> "${choice.name} $downloadPct%"
+                (isRemotePack || isGestureHudNeedingHand) && !downloaded -> "${choice.name} ↓"
+                else -> choice.name
+            }
+            val option = text(chipLabel, 11).apply {
                 gravity = Gravity.CENTER; minWidth = dp(48); setPadding(dp(11), 0, dp(11), 0); setTextColor(if (picked) BACKGROUND else TEXT)
                 background = rounded(if (picked) ACCENT else 0x7a262d28.toInt()).apply { if (marked && !picked) setStroke(dp(1), ACCENT) }
                 contentDescription = if (marked) "${choice.name}，已调整" else choice.name
                 setOnClickListener {
                     if (isAnchorChip) {
+                        if (group == 9 && !state.anchorHud && !StickerAssetManager.isHandBundleReady(context)) {
+                            pendingDownloadId = "anchor_hud"
+                            lastProgressBucket = -1
+                            keepScroll()
+                            StickerAssetManager.downloadHandBundle(
+                                context,
+                                onProgress = { pct ->
+                                    val bucket = pct / 2
+                                    if (bucket != lastProgressBucket || pct == 0 || pct >= 99) {
+                                        lastProgressBucket = bucket
+                                        if (group == 9) keepScroll()
+                                    }
+                                },
+                                onComplete = { result ->
+                                    result.onSuccess {
+                                        if (pendingDownloadId == "anchor_hud") {
+                                            pendingDownloadId = null
+                                            state = state.withAnchorHud(true)
+                                            changed(state)
+                                        }
+                                        if (group == 8 || group == 9) keepScroll()
+                                    }.onFailure {
+                                        if (pendingDownloadId == "anchor_hud") {
+                                            pendingDownloadId = null
+                                            Toast.makeText(context, "手势模型下载失败，请检查网络", Toast.LENGTH_SHORT).show()
+                                        }
+                                        if (group == 8 || group == 9) keepScroll()
+                                    }
+                                },
+                            )
+                            return@setOnClickListener
+                        }
                         state = state.withAnchorHud(!state.anchorHud); changed(state)
                         keepScroll(); return@setOnClickListener
+                    }
+                    if (isStickerTab) {
+                        val packId = choice.key
+                        if (packId == null) {
+                            pendingDownloadId = null
+                            selected[group] = index
+                            state = state.withSticker(null); changed(state)
+                            keepScroll(); revealSelected(true)
+                        } else if (StickerAssetManager.isDownloaded(context, packId)) {
+                            pendingDownloadId = null
+                            selected[group] = index
+                            state = state.withSticker(packId); changed(state)
+                            keepScroll(); revealSelected(true)
+                        } else {
+                            // Do not activate sticker/gesture until hand model (if gesture) & pack finish and verify.
+                            pendingDownloadId = packId
+                            lastProgressBucket = -1
+                            keepScroll()
+                            StickerAssetManager.download(
+                                context,
+                                packId,
+                                onProgress = { pct ->
+                                    val bucket = pct / 2
+                                    if (bucket != lastProgressBucket || pct == 0 || pct >= 99) {
+                                        lastProgressBucket = bucket
+                                        if (group == 8 || group == 9) keepScroll()
+                                    }
+                                },
+                                onComplete = { result ->
+                                    result.onSuccess {
+                                        if (pendingDownloadId == packId) {
+                                            pendingDownloadId = null
+                                            state = state.withSticker(packId)
+                                            changed(state)
+                                            keepScroll()
+                                            revealSelected(true)
+                                        } else if (group == 8 || group == 9) {
+                                            keepScroll()
+                                        }
+                                    }.onFailure {
+                                        if (pendingDownloadId == packId) {
+                                            pendingDownloadId = null
+                                            Toast.makeText(context, "${choice.name} 下载失败，请检查网络", Toast.LENGTH_SHORT).show()
+                                        }
+                                        if (group == 8 || group == 9) keepScroll()
+                                    }
+                                },
+                            )
+                        }
+                        return@setOnClickListener
                     }
                     if (index == selected[group] && group < 2) return@setOnClickListener
                     selected[group] = index
@@ -170,11 +280,10 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                     if (group == 5) { state = state.withBlush(choice.key); changed(state) }
                     if (group == 6) { state = state.withEyebrow(choice.key); changed(state) }
                     if (group == 7) { state = state.withEyeMakeup(choice.key); changed(state) }
-                    if (group == 8) { state = state.withSticker(choice.key); changed(state) }
-                    if (group == 9) { state = state.withLowLight(choice.key); changed(state) }
-                    if (group == 10) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state) }
-                    if (group == 11) { state = state.withValue("studioChoice", index / 3f); changed(state) }
-                    if (group == 12) {
+                    if (group == 10) { state = state.withLowLight(choice.key); changed(state) }
+                    if (group == 11) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state) }
+                    if (group == 12) { state = state.withValue("studioChoice", index / 3f); changed(state) }
+                    if (group == 13) {
                         var next = state
                         when (index) {
                             0 -> next = next.withValue("chromaMode", 0f)
@@ -197,24 +306,31 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
             options.addView(option, LayoutParams(-2, dp(28)).apply { setMargins(dp(2), 0, dp(2), 0) })
         }
         val key = parameterKey()
+        val pendingChoice = pendingDownloadId?.let { pid -> choices.firstOrNull { it.key == pid } }
+        val pendingPct = pendingDownloadId?.let { pid ->
+            if (pid == "anchor_hud") StickerAssetManager.handBundleProgress()
+            else StickerAssetManager.downloadProgress(context, pid)
+        }
         label.text = when (group) {
             2 -> "妆容浓度"; 3 -> "滤镜"; 4 -> "口红"; 5 -> "腮红强度"; 6 -> "眉毛强度"
             7 -> if (state.eyeMakeup?.startsWith("lens:") == true) "美瞳强度" else "眼妆强度"
-            8 -> "2D 贴纸"; 9 -> "暗光强度"; 10 -> "虚化强度"; 11 -> "追光强度"
-            12 -> when (selected[12]) { 0 -> "绿幕抠图"; 1 -> "绿幕相似度"; 2 -> "蓝幕相似度"; 3 -> "边缘羽化"; else -> "去溢色" }
+            8 -> if (pendingChoice != null && pendingPct != null) "下载 ${pendingChoice.name} $pendingPct%" else "2D 贴纸"
+            9 -> if (pendingChoice != null && pendingPct != null) "下载 ${pendingChoice.name} $pendingPct%" else "手势特效"
+            10 -> "暗光强度"; 11 -> "虚化强度"; 12 -> "追光强度"
+            13 -> when (selected[13]) { 0 -> "绿幕抠图"; 1 -> "绿幕相似度"; 2 -> "蓝幕相似度"; 3 -> "边缘羽化"; else -> "去溢色" }
             else -> choices[selected[group]].name
         }
         slider.contentDescription = "${label.text}强度"; updating = true; slider.progress = (state.value(key) * 100).roundToInt(); updating = false; amount.text = display(slider.progress)
         slider.isEnabled = available && (group < 2 || when (group) {
-            8 -> false
-            10 -> selected[10] == 1
-            12 -> chromaMode > 0 && selected[12] > 0
+            8, 9 -> false
+            11 -> selected[11] == 1
+            13 -> chromaMode > 0 && selected[13] > 0
             else -> choices.getOrNull(selected[group])?.key != null
         })
         if (!slider.isEnabled) amount.text = "—"
         scroll.visibility = if (available) View.VISIBLE else View.GONE
         sliderRow.visibility = scroll.visibility; bottomBar.visibility = scroll.visibility
-        restore.visibility = if (available && ((group < 2 && adjusted(key)) || (group == 12 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
+        restore.visibility = if (available && ((group < 2 && adjusted(key)) || (group == 13 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
         restore.contentDescription = "${label.text}恢复默认"
     }
     private fun trackingSettings() {
