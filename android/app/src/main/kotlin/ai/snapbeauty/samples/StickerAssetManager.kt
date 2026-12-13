@@ -10,6 +10,8 @@ import com.download.library.DownloadListenerAdapter
 import com.download.library.Extra
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
@@ -40,6 +42,8 @@ data class HandBundleSpec(
 object StickerAssetManager {
     private const val TAG = "StickerAssetManager"
     private const val HAND_TASK_KEY = "__hand_bundle__"
+    private const val DEFAULT_MANIFEST_URL = "https://downloads.snapbeauty.cn/samples/stickers/v2/manifest.json"
+    private const val MANIFEST_REFRESH_MIN_MS = 60_000L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
@@ -51,9 +55,14 @@ object StickerAssetManager {
 
     private val lock = Any()
     @Volatile private var cachedSpecs: List<StickerPackSpec>? = null
+    @Volatile private var cachedManifestUrl: String = DEFAULT_MANIFEST_URL
+    @Volatile private var cachedManifestSha256: String? = null
+    @Volatile private var lastManifestFetchMs: Long = 0L
+    @Volatile private var manifestFetching: Boolean = false
     @Volatile private var cachedHandSpecLoaded = false
     @Volatile private var cachedHandSpec: HandBundleSpec? = null
     private val inFlight = HashMap<String, PendingTask>()
+    private val manifestListeners = mutableListOf<() -> Unit>()
 
     private fun isGestureJson(obj: JSONObject): Boolean {
         if (obj.optString("category") == "gesture") return true
@@ -64,44 +73,175 @@ object StickerAssetManager {
         return false
     }
 
+    private fun manifestCacheFile(context: Context): File =
+        File(File(context.applicationContext.cacheDir, "stickers-manifest-v1").apply { mkdirs() }, "manifest.json")
+
+    private fun sha256Bytes(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun parseManifestSpecs(raw: String, app: Context): Pair<String, List<StickerPackSpec>>? {
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        if (root.optInt("schema", -1) != 1) return null
+        val packs = root.optJSONArray("packs") ?: return null
+        if (packs.length() == 0) return null
+        val list = mutableListOf<StickerPackSpec>()
+        val seen = HashSet<String>()
+        for (i in 0 until packs.length()) {
+            val p = packs.optJSONObject(i) ?: continue
+            val id = p.optString("id")
+            if (id.isNotBlank() && seen.add(id)) {
+                val url = p.optString("archiveUrl").takeIf { it.isNotBlank() }
+                val fmt = p.optString("archiveFormat").takeIf { it.isNotBlank() }
+                val sha = p.optString("archiveSha256").takeIf { it.isNotBlank() }
+                list.add(
+                    StickerPackSpec(
+                        id = id,
+                        name = p.optString("name", id),
+                        category = p.optString("category", "face"),
+                        isGesture = isGestureJson(p),
+                        archiveFormat = fmt,
+                        archiveUrl = url,
+                        archiveSha256 = sha,
+                        archiveBytes = p.optLong("archiveBytes", 0L),
+                    )
+                )
+            }
+        }
+        if (list.isEmpty()) return null
+        app.assets.list("stickers")?.sorted()?.forEach { id ->
+            if (!seen.contains(id)) runCatching {
+                val cfgRaw = app.assets.open("stickers/$id/config.json").bufferedReader().use { it.readText() }
+                val cfg = JSONObject(cfgRaw)
+                seen.add(id)
+                list.add(
+                    StickerPackSpec(
+                        id = id,
+                        name = cfg.optString("name", id),
+                        category = cfg.optString("category", "face"),
+                        isGesture = isGestureJson(cfg),
+                        archiveFormat = null,
+                        archiveUrl = null,
+                        archiveSha256 = null,
+                        archiveBytes = 0L,
+                    )
+                )
+            }
+        }
+        val remoteUrl = root.optString("manifestUrl").takeIf { it.startsWith("https://") } ?: DEFAULT_MANIFEST_URL
+        return remoteUrl to list
+    }
+
+    fun addManifestListener(listener: () -> Unit) {
+        synchronized(lock) {
+            if (!manifestListeners.contains(listener)) manifestListeners.add(listener)
+        }
+    }
+
+    fun removeManifestListener(listener: () -> Unit) {
+        synchronized(lock) { manifestListeners.remove(listener) }
+    }
+
+    fun refreshManifest(context: Context, force: Boolean = false) {
+        val app = context.applicationContext
+        // Ensure bundled/cached manifest is loaded first so we know manifestUrl and current sha.
+        specs(app)
+        val now = System.currentTimeMillis()
+        synchronized(lock) {
+            if (manifestFetching) return
+            if (!force && now - lastManifestFetchMs < MANIFEST_REFRESH_MIN_MS) return
+            manifestFetching = true
+            lastManifestFetchMs = now
+        }
+        val url = cachedManifestUrl
+        ioExecutor.execute {
+            try {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                    useCaches = false
+                    instanceFollowRedirects = true
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code != 200) {
+                        Log.w(TAG, "Remote sticker manifest HTTP $code from $url")
+                        return@execute
+                    }
+                    val bytes = conn.inputStream.use { it.readBytes() }
+                    if (bytes.isEmpty() || bytes.size > 512 * 1024) return@execute
+                    val sha = sha256Bytes(bytes)
+                    if (sha == cachedManifestSha256) return@execute
+                    val raw = bytes.toString(Charsets.UTF_8)
+                    val parsed = parseManifestSpecs(raw, app) ?: run {
+                        Log.w(TAG, "Ignoring invalid remote sticker manifest from $url")
+                        return@execute
+                    }
+                    val target = manifestCacheFile(app)
+                    val tmp = File(target.parentFile, "${target.name}.tmp")
+                    tmp.writeBytes(bytes)
+                    if (target.exists()) target.delete()
+                    if (!tmp.renameTo(target)) {
+                        tmp.copyTo(target, overwrite = true)
+                        tmp.delete()
+                    }
+                    val listeners = synchronized(lock) {
+                        cachedManifestUrl = parsed.first
+                        cachedSpecs = parsed.second
+                        cachedManifestSha256 = sha
+                        manifestListeners.toList()
+                    }
+                    Log.i(TAG, "Updated remote sticker manifest (${parsed.second.size} packs, sha=${sha.take(12)})")
+                    mainHandler.post { listeners.forEach { it() } }
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to refresh remote sticker manifest from $url", t)
+            } finally {
+                synchronized(lock) { manifestFetching = false }
+            }
+        }
+    }
+
     fun specs(context: Context): List<StickerPackSpec> {
         cachedSpecs?.let { return it }
         synchronized(lock) {
             cachedSpecs?.let { return it }
             val app = context.applicationContext
-            val list = mutableListOf<StickerPackSpec>()
-            val seen = HashSet<String>()
+            // 1. Prefer previously fetched remote manifest cached on disk.
             runCatching {
-                val raw = app.assets.open("stickers/manifest.json").bufferedReader().use { it.readText() }
-                val packs = JSONObject(raw).optJSONArray("packs")
-                if (packs != null) for (i in 0 until packs.length()) {
-                    val p = packs.getJSONObject(i)
-                    val id = p.optString("id")
-                    if (id.isNotBlank() && seen.add(id)) {
-                        val url = p.optString("archiveUrl").takeIf { it.isNotBlank() }
-                        val fmt = p.optString("archiveFormat").takeIf { it.isNotBlank() }
-                        val sha = p.optString("archiveSha256").takeIf { it.isNotBlank() }
-                        list.add(
-                            StickerPackSpec(
-                                id = id,
-                                name = p.optString("name", id),
-                                category = p.optString("category", "face"),
-                                isGesture = isGestureJson(p),
-                                archiveFormat = fmt,
-                                archiveUrl = url,
-                                archiveSha256 = sha,
-                                archiveBytes = p.optLong("archiveBytes", 0L),
-                            )
-                        )
+                val cachedFile = manifestCacheFile(app)
+                if (cachedFile.isFile && cachedFile.length() in 1L..(512L * 1024L)) {
+                    val bytes = cachedFile.readBytes()
+                    val parsed = parseManifestSpecs(bytes.toString(Charsets.UTF_8), app)
+                    if (parsed != null) {
+                        cachedManifestUrl = parsed.first
+                        cachedManifestSha256 = sha256Bytes(bytes)
+                        cachedSpecs = parsed.second
+                        return parsed.second
                     }
                 }
-            }.onFailure { Log.w(TAG, "Failed to parse stickers/manifest.json", it) }
+            }.onFailure { Log.w(TAG, "Failed to read cached sticker manifest", it) }
 
+            // 2. Fall back to bundled assets/stickers/manifest.json.
+            runCatching {
+                val bytes = app.assets.open("stickers/manifest.json").use { it.readBytes() }
+                val parsed = parseManifestSpecs(bytes.toString(Charsets.UTF_8), app)
+                if (parsed != null) {
+                    cachedManifestUrl = parsed.first
+                    cachedManifestSha256 = sha256Bytes(bytes)
+                    cachedSpecs = parsed.second
+                    return parsed.second
+                }
+            }.onFailure { Log.w(TAG, "Failed to parse bundled stickers/manifest.json", it) }
+
+            val list = mutableListOf<StickerPackSpec>()
             app.assets.list("stickers")?.sorted()?.forEach { id ->
-                if (!seen.contains(id)) runCatching {
+                runCatching {
                     val raw = app.assets.open("stickers/$id/config.json").bufferedReader().use { it.readText() }
                     val cfg = JSONObject(raw)
-                    seen.add(id)
                     list.add(
                         StickerPackSpec(
                             id = id,

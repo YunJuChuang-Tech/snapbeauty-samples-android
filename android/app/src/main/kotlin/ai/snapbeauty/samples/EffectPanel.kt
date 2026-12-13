@@ -33,6 +33,14 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private var updating = false
     private var pendingDownloadId: String? = null
     private var lastProgressBucket = -1
+    private var stickers: List<EffectChoice> = effectResources.stickers
+    private var gestures: List<EffectChoice> = effectResources.gestures
+    private val onManifestUpdated: () -> Unit = {
+        val (s, g) = ProcessorFactory.stickerAndGestureChoices(context)
+        stickers = s
+        gestures = g
+        keepScroll()
+    }
     init {
         orientation = VERTICAL
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
@@ -58,7 +66,13 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         addView(sliderRow, LayoutParams(-1, dp(32)))
         addView(scroll, LayoutParams(-1, dp(36)))
         listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "手势", "暗光", "背景", "追光", "绿幕").forEachIndexed { index, name ->
-            tabs.addView(text(name, 13).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0); setOnClickListener { if (group != index) { group = index; render(); revealSelected(false) } } }, LayoutParams(-2, dp(32)))
+            tabs.addView(text(name, 13).apply {
+                gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
+                setOnClickListener {
+                    if (index == 8 || index == 9) StickerAssetManager.refreshManifest(context)
+                    if (group != index) { group = index; render(); revealSelected(false) }
+                }
+            }, LayoutParams(-2, dp(32)))
         }
         bottomBar.addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }, LayoutParams(0, dp(32), 1f))
         settings.text = "人脸设置"; settings.textSize = 10f; settings.isAllCaps = false; settings.setTextColor(ACCENT)
@@ -67,6 +81,15 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         settings.setOnClickListener { trackingSettings() }
         bottomBar.addView(settings, LayoutParams(-2, dp(24)).apply { leftMargin = dp(6) })
         addView(bottomBar, LayoutParams(-1, dp(34))); render()
+    }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        StickerAssetManager.addManifestListener(onManifestUpdated)
+        StickerAssetManager.refreshManifest(context)
+    }
+    override fun onDetachedFromWindow() {
+        StickerAssetManager.removeManifestListener(onManifestUpdated)
+        super.onDetachedFromWindow()
     }
     private fun currentDefaults() = effectResources.preset(malePreset)
     fun setAvailable(value: Boolean) { available = value; render() }
@@ -116,8 +139,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         5 -> EffectCatalog.blushes
         6 -> EffectCatalog.eyebrows
         7 -> EffectCatalog.eyeMakeups
-        8 -> effectResources.stickers
-        9 -> effectResources.gestures
+        8 -> stickers
+        9 -> gestures
         10 -> EffectCatalog.lowLights
         11 -> EffectCatalog.backgrounds
         12 -> EffectCatalog.studioLights
@@ -146,8 +169,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         selected[5] = EffectCatalog.blushes.indexOfFirst { it.key == state.blush }.coerceAtLeast(0)
         selected[6] = EffectCatalog.eyebrows.indexOfFirst { it.key == state.eyebrow }.coerceAtLeast(0)
         selected[7] = EffectCatalog.eyeMakeups.indexOfFirst { it.key == state.eyeMakeup }.coerceAtLeast(0)
-        selected[8] = effectResources.stickers.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
-        selected[9] = effectResources.gestures.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
+        selected[8] = stickers.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
+        selected[9] = gestures.indexOfFirst { it.key == state.sticker }.coerceAtLeast(0)
         selected[10] = EffectCatalog.lowLights.indexOfFirst { it.key == state.lowLight }.coerceAtLeast(0)
         selected[11] = (state.value("backgroundChoice") * bgMax).roundToInt().coerceIn(0, bgMax)
         selected[12] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
@@ -338,6 +361,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         form.addView(text("最多处理人脸", 13))
         val faces = Spinner(context).apply { adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, arrayOf("1 人", "2 人", "3 人", "4 人")); setSelection(state.maxFaces - 1) }; form.addView(faces)
         form.addView(text("多人脸处理预算", 13))
+        form.addView(text("超过预算时会自动减少处理人数；选择不限制可关闭自动降级。多人脸需要相应授权。", 12))
         val budgets = floatArrayOf(16.67f, 33.33f, 66.67f, 0f)
         val budget = Spinner(context).apply {
             adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, arrayOf("16.7 ms", "33.3 ms", "66.7 ms", "不限制"))

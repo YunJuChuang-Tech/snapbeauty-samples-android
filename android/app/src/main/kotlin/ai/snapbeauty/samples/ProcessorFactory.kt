@@ -9,6 +9,7 @@ import ai.snapbeauty.core.FaceParams
 import ai.snapbeauty.core.LowLightParams
 import ai.snapbeauty.core.SkinParams
 import ai.snapbeauty.core.SnapBeautyEngine
+import ai.snapbeauty.core.SnapBeauty
 import ai.snapbeauty.core.StudioLightingParams
 import java.io.File
 import java.nio.ByteBuffer
@@ -29,7 +30,7 @@ object ProcessorFactory {
             listOf(EffectChoice(null, "原色")) + filters,
             if (makeup.complete) null else "妆容资源不完整，请重新安装完整示例", stickers, gestures)
     }
-    private fun stickerAndGestureChoices(context: Context): Pair<List<EffectChoice>, List<EffectChoice>> {
+    internal fun stickerAndGestureChoices(context: Context): Pair<List<EffectChoice>, List<EffectChoice>> {
         val stickers = mutableListOf(EffectChoice(null, "关闭"))
         val gestures = mutableListOf(EffectChoice(null, "关闭"))
         StickerAssetManager.specs(context).forEach { spec ->
@@ -75,6 +76,10 @@ object ProcessorFactory {
         }
         private var missingMakeup = false
         private var neutral = false
+        private val debugLogging = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        private var faceLogAt = 0L
+        private var faceLogFrames = 0
+        private var faceLogCostMs = 0.0
         private var appliedBackground = -1
         private var appliedBlur = -1f
         private var appliedSticker: String? = null
@@ -284,13 +289,33 @@ object ProcessorFactory {
             if (appliedBackground == 5) updateDynamicBackgroundTexture()
             val input = bridge.flip(texture, width, height, 0)
             val output = engine.process(input, width, height)
+            if (debugLogging) logFacePerformance(width, height)
             return if (output == input) texture else bridge.flip(output, width, height, 1)
+        }
+        private fun logFacePerformance(width: Int, height: Int) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (faceLogAt == 0L) {
+                faceLogAt = now
+                return
+            }
+            faceLogFrames++
+            faceLogCostMs += engine.lastCostMs
+            val elapsedMs = now - faceLogAt
+            if (elapsedMs < 2000) return
+            val fps = (faceLogFrames * 1000.0 / elapsedMs).roundToInt()
+            val avgMs = (faceLogCostMs / faceLogFrames).roundToInt()
+            val license = SnapBeauty.licenseStatus()
+            android.util.Log.i("SnapBeautyFaces", "frame=${width}x$height fps=$fps avgMs=$avgMs requested=${engine.maxFaces} active=${engine.activeFaceLimit} detected=${engine.faceCount} budgetMs=${engine.frameBudgetMs} license=${license.code} multiface=${"multiface" in license.features}")
+            faceLogAt = now
+            faceLogFrames = 0
+            faceLogCostMs = 0.0
         }
         override fun status() = if (missingMakeup) "妆容资源不完整，请重新安装完整示例" else
             (if (appliedAnchorHud && anchorSummary.isNotEmpty()) "$anchorSummary  ·  " else "") +
             (when (activeChromaMode) { 1 -> "绿幕 · "; 2 -> "蓝幕 · "; else -> "" }) +
             (when (activeLowLight) { "auto" -> "暗光 · "; "night" -> "夜播 · "; "backlit" -> "逆光 · "; else -> "" }) +
             (if (engine.faceDetected) "已识别 ${engine.faceCount} 人脸" else "将面部放入画面") +
+            (if (engine.maxFaces > 1 && engine.activeFaceLimit < engine.maxFaces) "  ·  实际上限 ${engine.activeFaceLimit}/${engine.maxFaces}" else "") +
             "  ·  ${engine.lastCostMs.roundToInt()} ms"
         override fun resetTracking() = engine.resetSmoothing()
         override fun release() {
