@@ -69,6 +69,12 @@ object EffectCatalog {
         EffectParameter("browThick", "眉毛粗细", .5f)
     )
     val parameters = skin + shape
+    val avatars = listOf(
+        EffectChoice(null, "无"),
+        EffectChoice("replace_bg", "小浣熊"),
+        EffectChoice("head_overlay", "AR头套"),
+        EffectChoice("hud_only", "52维数据"),
+    )
     fun filterName(key: String): String {
         val families = mapOf("bright" to "明亮", "rose" to "玫瑰", "stylized" to "个性", "mono" to "黑白", "cool" to "冷调", "peach" to "蜜桃", "warm" to "暖调", "fresh" to "清新", "muted" to "柔灰", "natural" to "自然")
         val family = key.trimEnd { it.isDigit() }

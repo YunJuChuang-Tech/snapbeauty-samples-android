@@ -17,7 +17,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     var state = initial; private set
     var malePreset = false; private set
     private var group = 0
-    private val selected = IntArray(14)
+    private val selected = IntArray(15)
     private var available = true
     private val tabs = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val options = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -27,6 +27,9 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private val amount = TextView(context)
     private val slider = SeekBar(context)
     private val restore = TextView(context)
+    private val avatarModeRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val avatarModePortrait = TextView(context)
+    private val avatarModeAr = TextView(context)
     private val sliderRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val bottomBar = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val settings = Button(context)
@@ -35,10 +38,19 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     private var lastProgressBucket = -1
     private var stickers: List<EffectChoice> = effectResources.stickers
     private var gestures: List<EffectChoice> = effectResources.gestures
+    private var avatars: List<EffectChoice> = buildAvatarChoices(context)
+    private fun buildAvatarChoices(ctx: Context): List<EffectChoice> {
+        val dynamic = AvatarAssetManager.avatars(ctx).map { EffectChoice(it.id, it.name) }
+        return listOf(EffectChoice(null, "无")) + dynamic + listOf(EffectChoice("hud_only", "52维数据"))
+    }
     private val onManifestUpdated: () -> Unit = {
         val (s, g) = ProcessorFactory.stickerAndGestureChoices(context)
         stickers = s
         gestures = g
+        keepScroll()
+    }
+    private val onAvatarManifestUpdated: () -> Unit = {
+        avatars = buildAvatarChoices(context)
         keepScroll()
     }
     init {
@@ -63,13 +75,38 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         restore.text = "恢复默认"; restore.textSize = 10f; restore.setTextColor(MUTED); restore.gravity = Gravity.CENTER; restore.setPadding(dp(6), 0, dp(2), 0)
         restore.setOnClickListener { state = state.withValue(parameterKey(), currentDefaults().value(parameterKey())); changed(state); keepScroll() }
         sliderRow.addView(restore, LayoutParams(-2, dp(28)))
+        avatarModePortrait.apply {
+            text = "头像"; textSize = 11f; gravity = Gravity.CENTER; setPadding(dp(14), 0, dp(14), 0)
+            setOnClickListener {
+                if (state.avatarMode != "replace_bg") {
+                    state = state.withAvatarMode("replace_bg"); changed(state); keepScroll()
+                }
+            }
+        }
+        avatarModeAr.apply {
+            text = "AR头套"; textSize = 11f; gravity = Gravity.CENTER; setPadding(dp(14), 0, dp(14), 0)
+            setOnClickListener {
+                if (state.avatarMode != "head_overlay") {
+                    state = state.withAvatarMode("head_overlay"); changed(state); keepScroll()
+                }
+            }
+        }
+        avatarModeRow.apply {
+            background = rounded(0x7a262d28.toInt())
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            addView(avatarModePortrait, LayoutParams(-2, dp(24)))
+            addView(avatarModeAr, LayoutParams(-2, dp(24)))
+            visibility = View.GONE
+        }
+        sliderRow.addView(avatarModeRow, LayoutParams(-2, dp(28)).apply { leftMargin = dp(8) })
         addView(sliderRow, LayoutParams(-1, dp(32)))
         addView(scroll, LayoutParams(-1, dp(36)))
-        listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "手势", "暗光", "背景", "追光", "绿幕").forEachIndexed { index, name ->
+        listOf("美肤", "美型", "妆容", "滤镜", "口红", "腮红", "眉毛", "眼妆", "贴纸", "手势", "暗光", "背景", "追光", "绿幕", "3D头像").forEachIndexed { index, name ->
             tabs.addView(text(name, 13).apply {
                 gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
                 setOnClickListener {
                     if (index == 8 || index == 9) StickerAssetManager.refreshManifest(context)
+                    if (index == 14) AvatarAssetManager.refreshManifest(context)
                     if (group != index) { group = index; render(); revealSelected(false) }
                 }
             }, LayoutParams(-2, dp(32)))
@@ -86,9 +123,12 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         super.onAttachedToWindow()
         StickerAssetManager.addManifestListener(onManifestUpdated)
         StickerAssetManager.refreshManifest(context)
+        AvatarAssetManager.addManifestListener(onAvatarManifestUpdated)
+        AvatarAssetManager.refreshManifest(context)
     }
     override fun onDetachedFromWindow() {
         StickerAssetManager.removeManifestListener(onManifestUpdated)
+        AvatarAssetManager.removeManifestListener(onAvatarManifestUpdated)
         super.onDetachedFromWindow()
     }
     private fun currentDefaults() = effectResources.preset(malePreset)
@@ -113,7 +153,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
     fun saveUi(out: Bundle) { out.putInt("effectTab", group); out.putIntArray("effectSelected", selected); out.putInt("effectScroll", scroll.scrollX); out.putBoolean("effectMalePreset", malePreset) }
     fun restoreUi(saved: Bundle?) {
         malePreset = saved?.getBoolean("effectMalePreset", false) ?: false
-        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 13) ?: 0
+        group = saved?.getInt("effectTab", 0)?.coerceIn(0, 14) ?: 0
         saved?.getIntArray("effectSelected")?.let { arr -> arr.copyInto(selected, 0, 0, minOf(arr.size, selected.size)) }
         selected[0] = selected[0].coerceIn(0, EffectCatalog.skin.lastIndex); selected[1] = selected[1].coerceIn(0, EffectCatalog.shape.lastIndex)
         selected[2] = effectResources.styles.indexOfFirst { it.key == state.style }.coerceAtLeast(0)
@@ -144,7 +184,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         10 -> EffectCatalog.lowLights
         11 -> EffectCatalog.backgrounds
         12 -> EffectCatalog.studioLights
-        else -> EffectCatalog.chromaKeys
+        13 -> EffectCatalog.chromaKeys
+        else -> avatars
     }
     private fun parameterKey() = when (group) {
         0 -> EffectCatalog.skin[selected[0]].key
@@ -160,7 +201,8 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         10 -> "lowLightStrength"
         11 -> "backgroundBlur"
         12 -> "studioStrength"
-        else -> when (selected[13]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
+        13 -> when (selected[13]) { 3 -> "chromaSmoothness"; 4 -> "chromaSpill"; else -> "chromaSimilarity" }
+        else -> "avatar"
     }
     private fun render() {
         val bgMax = EffectCatalog.backgrounds.lastIndex
@@ -176,22 +218,27 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         selected[12] = (state.value("studioChoice") * 3).roundToInt().coerceIn(0, 3)
         val chromaMode = (state.value("chromaMode") * 2).roundToInt().coerceIn(0, 2)
         if (chromaMode == 0) selected[13] = 0 else if (selected[13] == 0) selected[13] = chromaMode
+        selected[14] = avatars.indexOfFirst { it.key == state.avatar }.coerceAtLeast(0)
         for (i in 0 until tabs.childCount) (tabs.getChildAt(i) as TextView).apply { setTextColor(if (group == i) ACCENT else MUTED); setTypeface(null, if (group == i) Typeface.BOLD else Typeface.NORMAL); alpha = if (available) 1f else .4f }
         options.removeAllViews()
         val choices = choices()
         choices.forEachIndexed { index, choice ->
             val isStickerTab = group == 8 || group == 9
+            val isAvatarTab = group == 14
             val isAnchorChip = isStickerTab && choice.key == "anchor_hud"
             val isGestureHudNeedingHand = group == 9 && isAnchorChip && !StickerAssetManager.isHandBundleReady(context)
             val packKey = choice.key
             val isRemotePack = isStickerTab && packKey != null && !isAnchorChip
+            val isRemoteAvatar = isAvatarTab && packKey != null
             val downloadPct = when {
                 isRemotePack -> StickerAssetManager.downloadProgress(context, packKey)
+                isRemoteAvatar -> AvatarAssetManager.downloadProgress(context, packKey)
                 group == 9 && isAnchorChip -> StickerAssetManager.handBundleProgress()
                 else -> null
             }
             val downloaded = when {
                 isRemotePack -> StickerAssetManager.isDownloaded(context, packKey)
+                isRemoteAvatar -> AvatarAssetManager.isDownloaded(context, packKey)
                 isGestureHudNeedingHand -> false
                 else -> true
             }
@@ -201,7 +248,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                 (downloadPct != null && !picked)
             val chipLabel = when {
                 downloadPct != null -> "${choice.name} $downloadPct%"
-                (isRemotePack || isGestureHudNeedingHand) && !downloaded -> "${choice.name} ↓"
+                (isRemotePack || isRemoteAvatar || isGestureHudNeedingHand) && !downloaded -> "${choice.name} ↓"
                 else -> choice.name
             }
             val option = text(chipLabel, 11).apply {
@@ -295,6 +342,55 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                         }
                         return@setOnClickListener
                     }
+                    if (isAvatarTab) {
+                        val avatarId = choice.key
+                        if (avatarId == null) {
+                            pendingDownloadId = null
+                            selected[group] = index
+                            state = state.withAvatar(null); changed(state)
+                            keepScroll(); revealSelected(true)
+                        } else if (AvatarAssetManager.isDownloaded(context, avatarId)) {
+                            pendingDownloadId = null
+                            selected[group] = index
+                            state = state.withAvatar(avatarId); changed(state)
+                            keepScroll(); revealSelected(true)
+                        } else {
+                            pendingDownloadId = "avatar:$avatarId"
+                            lastProgressBucket = -1
+                            keepScroll()
+                            AvatarAssetManager.download(
+                                context,
+                                avatarId,
+                                onProgress = { pct ->
+                                    val bucket = pct / 2
+                                    if (bucket != lastProgressBucket || pct == 0 || pct >= 99) {
+                                        lastProgressBucket = bucket
+                                        if (group == 14) keepScroll()
+                                    }
+                                },
+                                onComplete = { result ->
+                                    result.onSuccess {
+                                        if (pendingDownloadId == "avatar:$avatarId") {
+                                            pendingDownloadId = null
+                                            state = state.withAvatar(avatarId)
+                                            changed(state)
+                                            keepScroll()
+                                            revealSelected(true)
+                                        } else if (group == 14) {
+                                            keepScroll()
+                                        }
+                                    }.onFailure {
+                                        if (pendingDownloadId == "avatar:$avatarId") {
+                                            pendingDownloadId = null
+                                            Toast.makeText(context, "${choice.name} 下载失败，请检查网络", Toast.LENGTH_SHORT).show()
+                                        }
+                                        if (group == 14) keepScroll()
+                                    }
+                                },
+                            )
+                        }
+                        return@setOnClickListener
+                    }
                     if (index == selected[group] && group < 2) return@setOnClickListener
                     selected[group] = index
                     if (group == 2) { state = state.selectStyle(choice); changed(state) }
@@ -323,16 +419,23 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                         }
                         state = next; changed(state)
                     }
+                    if (group == 14) { state = state.withAvatar(choice.key); changed(state) }
                     keepScroll(); revealSelected(true)
                 }
             }
             options.addView(option, LayoutParams(-2, dp(28)).apply { setMargins(dp(2), 0, dp(2), 0) })
         }
         val key = parameterKey()
-        val pendingChoice = pendingDownloadId?.let { pid -> choices.firstOrNull { it.key == pid } }
+        val pendingChoice = pendingDownloadId?.let { pid ->
+            val cleanId = pid.removePrefix("avatar:")
+            choices.firstOrNull { it.key == cleanId }
+        }
         val pendingPct = pendingDownloadId?.let { pid ->
-            if (pid == "anchor_hud") StickerAssetManager.handBundleProgress()
-            else StickerAssetManager.downloadProgress(context, pid)
+            when {
+                pid == "anchor_hud" -> StickerAssetManager.handBundleProgress()
+                pid.startsWith("avatar:") -> AvatarAssetManager.downloadProgress(context, pid.removePrefix("avatar:"))
+                else -> StickerAssetManager.downloadProgress(context, pid)
+            }
         }
         label.text = when (group) {
             2 -> "妆容浓度"; 3 -> "滤镜"; 4 -> "口红"; 5 -> "腮红强度"; 6 -> "眉毛强度"
@@ -341,11 +444,29 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
             9 -> if (pendingChoice != null && pendingPct != null) "下载 ${pendingChoice.name} $pendingPct%" else "手势特效"
             10 -> "暗光强度"; 11 -> "虚化强度"; 12 -> "追光强度"
             13 -> when (selected[13]) { 0 -> "绿幕抠图"; 1 -> "绿幕相似度"; 2 -> "蓝幕相似度"; 3 -> "边缘羽化"; else -> "去溢色" }
+            14 -> if (pendingChoice != null && pendingPct != null) "下载 ${pendingChoice.name} $pendingPct%" else "显示模式"
             else -> choices[selected[group]].name
         }
         slider.contentDescription = "${label.text}强度"; updating = true; slider.progress = (state.value(key) * 100).roundToInt(); updating = false; amount.text = display(slider.progress)
+        val isAvatarModeBar = group == 14
+        slider.visibility = if (isAvatarModeBar) View.GONE else View.VISIBLE
+        amount.visibility = if (isAvatarModeBar) View.GONE else View.VISIBLE
+        avatarModeRow.visibility = if (available && isAvatarModeBar) View.VISIBLE else View.GONE
+        if (isAvatarModeBar) {
+            val isAr = state.avatarMode == "head_overlay"
+            avatarModePortrait.apply {
+                setTextColor(if (!isAr) BACKGROUND else TEXT)
+                setTypeface(null, if (!isAr) Typeface.BOLD else Typeface.NORMAL)
+                background = if (!isAr) rounded(ACCENT) else null
+            }
+            avatarModeAr.apply {
+                setTextColor(if (isAr) BACKGROUND else TEXT)
+                setTypeface(null, if (isAr) Typeface.BOLD else Typeface.NORMAL)
+                background = if (isAr) rounded(ACCENT) else null
+            }
+        }
         slider.isEnabled = available && (group < 2 || when (group) {
-            8, 9 -> false
+            8, 9, 14 -> false
             11 -> selected[11] == 1
             13 -> chromaMode > 0 && selected[13] > 0
             else -> choices.getOrNull(selected[group])?.key != null
@@ -353,7 +474,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
         if (!slider.isEnabled) amount.text = "—"
         scroll.visibility = if (available) View.VISIBLE else View.GONE
         sliderRow.visibility = scroll.visibility; bottomBar.visibility = scroll.visibility
-        restore.visibility = if (available && ((group < 2 && adjusted(key)) || (group == 13 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
+        restore.visibility = if (!isAvatarModeBar && available && ((group < 2 && adjusted(key)) || (group == 13 && chromaMode > 0 && adjusted(key)))) View.VISIBLE else View.GONE
         restore.contentDescription = "${label.text}恢复默认"
     }
     private fun trackingSettings() {

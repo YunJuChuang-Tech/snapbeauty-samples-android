@@ -17,6 +17,8 @@ class EffectState private constructor(
     val sticker: String? = null,
     val anchorHud: Boolean = false,
     val lowLight: String? = null,
+    val avatar: String? = null,
+    val avatarMode: String = "replace_bg",
 ) {
     private val values = values.mapValues { (_, v) -> if (v.isFinite()) v.coerceIn(0f, 1f) else 0f }
     constructor(smooth: Float, white: Float, rosy: Float, slim: Float, eyes: Float, makeup: Float, style: String?) :
@@ -36,28 +38,30 @@ class EffectState private constructor(
     }
     fun withValue(key: String, value: Float): EffectState {
         val updated = values + (key to value) + if (key == "makeup" && filterFollowsMakeup) mapOf("filterIntensity" to value) else emptyMap()
-        return EffectState(updated, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup && key != "filterIntensity", lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
+        return EffectState(updated, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup && key != "filterIntensity", lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
     }
     /** Raw layer selection is also used to verify makeup independently of color grading. */
-    fun withStyle(key: String?) = EffectState(values, key, filter, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
+    fun withStyle(key: String?) = EffectState(values, key, filter, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
     fun selectStyle(choice: EffectChoice?): EffectState {
-        if (choice?.key == null) return EffectState(values, null, if (filterFollowsMakeup) null else filter, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
-        return EffectState(values + ("filterIntensity" to makeup), choice.key, choice.makeupFilter, maxFaces, frameBudgetMs, true, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
+        if (choice?.key == null) return EffectState(values, null, if (filterFollowsMakeup) null else filter, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
+        return EffectState(values + ("filterIntensity" to makeup), choice.key, choice.makeupFilter, maxFaces, frameBudgetMs, true, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
     }
-    fun withFilter(key: String?) = EffectState(values, style, key, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
-    fun withLipstick(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, key?.takeIf { selected -> EffectCatalog.lipsticks.any { it.key == selected } }, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
-    fun withBlush(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, key?.takeIf { selected -> EffectCatalog.blushes.any { it.key == selected } }, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
-    fun withEyebrow(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, key?.takeIf { selected -> EffectCatalog.eyebrows.any { it.key == selected } }, eyeMakeup, sticker, anchorHud, lowLight)
-    fun withEyeMakeup(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, key?.takeIf { selected -> EffectCatalog.eyeMakeups.any { it.key == selected } }, sticker, anchorHud, lowLight)
-    fun withSticker(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, key?.takeIf { selected -> selected != "anchor_hud" && selected.isNotBlank() }, anchorHud, lowLight)
-    fun withAnchorHud(enabled: Boolean) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, enabled, lowLight)
-    fun withLowLight(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, key?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } })
-    fun withTracking(faces: Int, budget: Float) = EffectState(values, style, filter, faces.coerceIn(1, 4), if (budget.isFinite()) budget.coerceAtLeast(0f) else 1000f / 30, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight)
+    fun withFilter(key: String?) = EffectState(values, style, key, maxFaces, frameBudgetMs, false, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
+    fun withLipstick(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, key?.takeIf { selected -> EffectCatalog.lipsticks.any { it.key == selected } }, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
+    fun withBlush(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, key?.takeIf { selected -> EffectCatalog.blushes.any { it.key == selected } }, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
+    fun withEyebrow(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, key?.takeIf { selected -> EffectCatalog.eyebrows.any { it.key == selected } }, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
+    fun withEyeMakeup(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, key?.takeIf { selected -> EffectCatalog.eyeMakeups.any { it.key == selected } }, sticker, anchorHud, lowLight, avatar, avatarMode)
+    fun withSticker(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, key?.takeIf { selected -> selected != "anchor_hud" && selected.isNotBlank() }, anchorHud, lowLight, avatar, avatarMode)
+    fun withAnchorHud(enabled: Boolean) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, enabled, lowLight, avatar, avatarMode)
+    fun withLowLight(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, key?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } }, avatar, avatarMode)
+    fun withAvatar(key: String?) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, key?.takeIf { it.isNotBlank() }, avatarMode)
+    fun withAvatarMode(mode: String) = EffectState(values, style, filter, maxFaces, frameBudgetMs, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, if (mode == "head_overlay") "head_overlay" else "replace_bg")
+    fun withTracking(faces: Int, budget: Float) = EffectState(values, style, filter, faces.coerceIn(1, 4), if (budget.isFinite()) budget.coerceAtLeast(0f) else 1000f / 30, filterFollowsMakeup, lipstick, blush, eyebrow, eyeMakeup, sticker, anchorHud, lowLight, avatar, avatarMode)
     fun save(out: Bundle) {
         out.putStringArray("effectKeys", values.keys.toTypedArray()); out.putFloatArray("effectValues", values.values.toFloatArray())
         out.putString("effectLipstick", lipstick); out.putString("effectStyle", style); out.putString("effectFilter", filter)
         out.putString("effectBlush", blush); out.putString("effectEyebrow", eyebrow); out.putString("effectEyeMakeup", eyeMakeup)
-        out.putString("effectSticker", sticker); out.putBoolean("effectAnchorHud", anchorHud); out.putString("effectLowLight", lowLight)
+        out.putString("effectSticker", sticker); out.putBoolean("effectAnchorHud", anchorHud); out.putString("effectLowLight", lowLight); out.putString("effectAvatar", avatar); out.putString("effectAvatarMode", avatarMode)
         out.putBoolean("filterFollowsMakeup", filterFollowsMakeup)
         out.putInt("effectFaces", maxFaces); out.putFloat("effectBudget", frameBudgetMs)
     }
@@ -100,6 +104,8 @@ class EffectState private constructor(
                 saved.getString("effectSticker")?.takeIf { selected -> selected != "anchor_hud" && selected.isNotBlank() },
                 saved.getBoolean("effectAnchorHud", false),
                 saved.getString("effectLowLight")?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } },
+                saved.getString("effectAvatar")?.takeIf { it.isNotBlank() },
+                if (saved.getString("effectAvatarMode") == "head_overlay") "head_overlay" else "replace_bg",
             ).withTracking(saved.getInt("effectFaces", 2), saved.getFloat("effectBudget", 1000f / 30))
         }
     }

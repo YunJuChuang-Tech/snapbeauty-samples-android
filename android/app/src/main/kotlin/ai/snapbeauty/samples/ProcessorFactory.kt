@@ -1,5 +1,7 @@
 package ai.snapbeauty.samples
 
+import ai.snapbeauty.core.AvatarMode
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.opengl.GLES20.*
@@ -86,6 +88,17 @@ object ProcessorFactory {
         private val extractedStickers = HashMap<String, String>()
         private var appliedAnchorHud = false
         @Volatile private var anchorSummary = ""
+        private var appliedAvatar: String? = null
+        private var appliedAvatarMode: String = "replace_bg"
+        private var appliedBlendshapeModelPath: String? = null
+        @Volatile private var avatarSummary = ""
+        private fun configureBlendshapeModel() {
+            val path = AvatarAssetManager.cachedModelFile(context)?.absolutePath
+            if (path != null && path != appliedBlendshapeModelPath) {
+                engine.setBlendshapeModelPath(path)
+                appliedBlendshapeModelPath = path
+            }
+        }
         private var activeChromaMode = 0
         private var activeLowLight: String? = null
         private var dynBgTex = 0
@@ -237,6 +250,40 @@ object ProcessorFactory {
                     }
                 }
             }
+            if (state.avatar != appliedAvatar || state.avatarMode != appliedAvatarMode) {
+                appliedAvatar = state.avatar
+                appliedAvatarMode = state.avatarMode
+                val avatarId = appliedAvatar
+                if (avatarId != null) {
+                    configureBlendshapeModel()
+                }
+                when {
+                    avatarId == null || avatarId == "hud_only" -> engine.clearAvatar()
+                    else -> {
+                        val file = AvatarAssetManager.cachedPackFile(context, avatarId)
+                        if (file != null) {
+                            val mode = if (appliedAvatarMode == "head_overlay") AvatarMode.HEAD_OVERLAY else AvatarMode.REPLACE_BG
+                            engine.setAvatarAsset(file.absolutePath, mode)
+                        } else {
+                            engine.clearAvatar()
+                        }
+                    }
+                }
+                if (avatarId == null) {
+                    avatarSummary = ""
+                    engine.setFaceBlendshapeListener(null)
+                } else {
+                    engine.setFaceBlendshapeListener { list ->
+                        avatarSummary = if (list.isEmpty()) "3D:无脸" else {
+                            val f = list[0]
+                            val jaw = (f.weight("jawOpen") * 100f).roundToInt()
+                            val blink = (maxOf(f.weight("eyeBlinkLeft"), f.weight("eyeBlinkRight")) * 100f).roundToInt()
+                            val smile = (maxOf(f.weight("mouthSmileLeft"), f.weight("mouthSmileRight")) * 100f).roundToInt()
+                            "Y${f.yaw.roundToInt()}° P${f.pitch.roundToInt()}° R${f.roll.roundToInt()}° 嘴${jaw} 眨${blink} 笑${smile}"
+                        }
+                    }
+                }
+            }
             engine.lowLightEnhance = if (lowLightActive) {
                 llPreset.copy(
                     strength = (llPreset.strength * llScale).coerceIn(0f, 1f),
@@ -311,6 +358,7 @@ object ProcessorFactory {
             faceLogCostMs = 0.0
         }
         override fun status() = if (missingMakeup) "妆容资源不完整，请重新安装完整示例" else
+            (if (appliedAvatar != null && avatarSummary.isNotEmpty()) "$avatarSummary  ·  " else "") +
             (if (appliedAnchorHud && anchorSummary.isNotEmpty()) "$anchorSummary  ·  " else "") +
             (when (activeChromaMode) { 1 -> "绿幕 · "; 2 -> "蓝幕 · "; else -> "" }) +
             (when (activeLowLight) { "auto" -> "暗光 · "; "night" -> "夜播 · "; "backlit" -> "逆光 · "; else -> "" }) +
