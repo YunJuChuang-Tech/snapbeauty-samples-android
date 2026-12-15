@@ -7,13 +7,44 @@ import android.graphics.SurfaceTexture
 import android.hardware.camera2.*
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Log
+import android.util.Size
 import android.view.Surface
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Camera ownership stays on one handler; generations reject stale callbacks. */
 class CameraSource(context: Context, private val listener: Listener) {
+    private companion object {
+        val PREVIEW_TARGET = Size(1280, 720)
+    }
+
+    private fun choosePreviewSize(sizes: Array<Size>, target: Size): Size {
+        val ratio = target.width.toDouble() / target.height
+        val targetPixels = target.width.toLong() * target.height
+        // Bound the cost of a fallback because the full capture texture goes through beauty processing.
+        val candidates = sizes.filter { it.width <= 1920 && it.height <= 1080 }.ifEmpty {
+            sizes.sortedBy { it.width.toLong() * it.height }.take(1)
+        }
+        val minWidth = minOf(target.width, 640)
+        val minHeight = (minWidth / ratio).roundToInt()
+        val usable = candidates.filter { it.width >= minWidth && it.height >= minHeight }.ifEmpty { candidates }
+        fun ratioBucket(size: Size) = (10 * abs(size.width.toDouble() / size.height - ratio)).roundToInt()
+        fun croppedPixels(size: Size): Double = minOf(size.width.toDouble(), size.height * ratio) *
+            minOf(size.height.toDouble(), size.width / ratio)
+
+        // Prefer matching framing, then choose a size with enough pixels left after the crop.
+        val bestBucket = checkNotNull(usable.minOfOrNull(::ratioBucket)) { "Camera output sizes unavailable" }
+        val matching = usable.filter { ratioBucket(it) == bestBucket }
+        val nearTarget = matching.filter { croppedPixels(it) >= targetPixels * 0.9 }
+        return checkNotNull(nearTarget.ifEmpty { matching }.minWithOrNull(
+            compareBy<Size> { abs(croppedPixels(it) - targetPixels) }
+                .thenBy { it.width.toLong() * it.height }
+        )) { "Camera output sizes unavailable" }
+    }
+
     interface Listener {
         fun configured(width: Int, height: Int, rotation: Int, mirror: Boolean)
         fun error(message: String)
@@ -45,10 +76,8 @@ class CameraSource(context: Context, private val listener: Listener) {
             if (selected == null) { listener.error(if (front) "此设备没有前置摄像头" else "此设备没有后置摄像头"); return }
             val characteristics = manager.getCameraCharacteristics(selected)
             val map = checkNotNull(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)) { "Camera output unavailable" }
-            val sizes = map.getOutputSizes(SurfaceTexture::class.java)
-            val size = sizes.filter { it.width <= 1280 && it.height <= 720 }.minByOrNull {
-                abs(it.width.toDouble() / it.height - 16.0 / 9.0) * 10000 + abs(it.width * it.height - 1280 * 720)
-            } ?: sizes[0]
+            val sizes = checkNotNull(map.getOutputSizes(SurfaceTexture::class.java)) { "Camera output sizes unavailable" }
+            val size = choosePreviewSize(sizes, PREVIEW_TARGET)
             val sensor = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
             val rotation = (sensor + (if (front) displayDegrees else -displayDegrees) + 360) % 360
             texture.setDefaultBufferSize(size.width, size.height)
@@ -69,6 +98,7 @@ class CameraSource(context: Context, private val listener: Listener) {
                                         set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
                                     }
                                     capture.setRepeatingRequest(request.build(), null, handler)
+                                    Log.i("SnapBeautyCamera", "Camera2 target $PREVIEW_TARGET, selected $size")
                                 } catch (error: CameraAccessException) { fail(token, "相机启动失败，请重试") }
                                 catch (error: IllegalStateException) { fail(token, "相机启动失败，请重试") }
                             }
