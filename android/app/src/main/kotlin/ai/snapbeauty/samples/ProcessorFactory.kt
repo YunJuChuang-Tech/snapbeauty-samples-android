@@ -89,7 +89,7 @@ object ProcessorFactory {
         private var appliedAnchorHud = false
         @Volatile private var anchorSummary = ""
         private var appliedAvatar: String? = null
-        private var appliedAvatarMode: String = "replace_bg"
+        private var appliedAvatarMode: String = "head_overlay"
         private var appliedBlendshapeModelPath: String? = null
         @Volatile private var avatarSummary = ""
         private fun configureBlendshapeModel() {

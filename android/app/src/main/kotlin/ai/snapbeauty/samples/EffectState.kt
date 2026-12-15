@@ -18,7 +18,7 @@ class EffectState private constructor(
     val anchorHud: Boolean = false,
     val lowLight: String? = null,
     val avatar: String? = null,
-    val avatarMode: String = "replace_bg",
+    val avatarMode: String = "head_overlay",
 ) {
     private val values = values.mapValues { (_, v) -> if (v.isFinite()) v.coerceIn(0f, 1f) else 0f }
     constructor(smooth: Float, white: Float, rosy: Float, slim: Float, eyes: Float, makeup: Float, style: String?) :
@@ -105,7 +105,7 @@ class EffectState private constructor(
                 saved.getBoolean("effectAnchorHud", false),
                 saved.getString("effectLowLight")?.takeIf { selected -> EffectCatalog.lowLights.any { it.key == selected } },
                 saved.getString("effectAvatar")?.takeIf { it.isNotBlank() },
-                if (saved.getString("effectAvatarMode") == "head_overlay") "head_overlay" else "replace_bg",
+                if (saved.getString("effectAvatarMode") == "replace_bg") "replace_bg" else "head_overlay",
             ).withTracking(saved.getInt("effectFaces", 2), saved.getFloat("effectBudget", 1000f / 30))
         }
     }
