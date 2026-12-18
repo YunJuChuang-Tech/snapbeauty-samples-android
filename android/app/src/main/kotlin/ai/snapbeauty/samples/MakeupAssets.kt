@@ -41,7 +41,10 @@ internal object MakeupAssets {
             require(filter.matches(Regex("[a-z]+[0-9]+")))
             val filterPresent = HostFilters.lutPaths(filter).any { path ->
                 checked.getOrPut(path) { runCatching { read(path).isNotEmpty() }.getOrDefault(false) }
-            }
+            } || (filter in HostFilters.SDK_BUNDLED_IDS &&
+                checked.getOrPut(HostFilters.coreBundlePath()) {
+                    runCatching { read(HostFilters.coreBundlePath()).isNotEmpty() }.getOrDefault(false)
+                })
             if (required.length() > 0 && complete && filterPresent) {
                 val key = style.getString("key")
                 valid.add(key); choices.add(EffectChoice(key, style.getString("name"), filter))
