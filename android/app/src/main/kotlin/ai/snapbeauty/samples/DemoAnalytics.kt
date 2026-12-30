@@ -132,7 +132,7 @@ object DemoAnalytics {
             put("os_major", Build.VERSION.SDK_INT.toString())
             put("lang", currentLang())
         }
-        sendEvent("demo_app_launch", data)
+        sendEvent("app_launch", data)
     }
 
     fun trackCameraReady(status: String, errorCode: String, width: Int, height: Int) {
@@ -143,7 +143,7 @@ object DemoAnalytics {
             put("error_code", errorCode.ifBlank { "none" })
             put("resolution", resolutionBucket(width, height))
         }
-        sendEvent("demo_camera_ready", data)
+        sendEvent("camera_ready", data)
     }
 
     fun trackFeatureTry(module: String, preset: String = "default") {
@@ -167,7 +167,7 @@ object DemoAnalytics {
             put("module", cleanModule)
             put("preset", preset.ifBlank { "default" })
         }
-        sendEvent("demo_feature_try", data)
+        sendEvent("feature_try", data)
     }
 
     /**
@@ -205,7 +205,7 @@ object DemoAnalytics {
             put("frame_ms_bucket", frameMsBucket(avgMs))
             put("active_modules_count", activeModulesCount.coerceAtLeast(0))
         }
-        sendEvent("demo_perf_bucket", data)
+        sendEvent("perf_bucket", data)
     }
 
     fun trackSessionDepth() {
@@ -217,7 +217,7 @@ object DemoAnalytics {
             put("modules_tried_count", modulesCount)
             put("stay_bucket", stayBucket(staySec))
         }
-        sendEvent("demo_session_depth", data)
+        sendEvent("session_depth", data)
     }
 
     fun trackCtaClick(target: String) {
@@ -225,7 +225,7 @@ object DemoAnalytics {
             put("platform", PLATFORM)
             put("target", target)
         }
-        sendEvent("demo_cta_click", data)
+        sendEvent("cta_click", data)
     }
 
     fun ctaUrl(target: String): String {
