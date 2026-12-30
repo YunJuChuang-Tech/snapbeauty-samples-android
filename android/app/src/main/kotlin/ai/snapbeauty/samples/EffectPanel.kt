@@ -68,7 +68,10 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
             }
             override fun onStartTrackingTouch(seek: SeekBar) = Unit
             // Refresh adjusted markers once per gesture instead of rebuilding options on every frame.
-            override fun onStopTrackingTouch(seek: SeekBar) = keepScroll()
+            override fun onStopTrackingTouch(seek: SeekBar) {
+                trackCurrentFeature(parameterKey())
+                keepScroll()
+            }
         }); sliderRow.addView(slider, LayoutParams(0, dp(30), 1f))
         amount.setTextColor(ACCENT); amount.textSize = 12f; amount.typeface = Typeface.MONOSPACE; amount.gravity = Gravity.CENTER_VERTICAL or Gravity.END
         sliderRow.addView(amount, LayoutParams(dp(30), dp(28)))
@@ -303,6 +306,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                             pendingDownloadId = null
                             selected[group] = index
                             state = state.withSticker(packId); changed(state)
+                            DemoAnalytics.trackFeatureTry(if (group == 9) "gesture" else "sticker", packId)
                             keepScroll(); revealSelected(true)
                         } else {
                             // Do not activate sticker/gesture until hand model (if gesture) & pack finish and verify.
@@ -325,6 +329,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                                             pendingDownloadId = null
                                             state = state.withSticker(packId)
                                             changed(state)
+                                            DemoAnalytics.trackFeatureTry(if (group == 9) "gesture" else "sticker", packId)
                                             keepScroll()
                                             revealSelected(true)
                                         } else if (group == 8 || group == 9) {
@@ -353,6 +358,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                             pendingDownloadId = null
                             selected[group] = index
                             state = state.withAvatar(avatarId); changed(state)
+                            DemoAnalytics.trackFeatureTry("avatar_3d", avatarId)
                             keepScroll(); revealSelected(true)
                         } else {
                             pendingDownloadId = "avatar:$avatarId"
@@ -374,6 +380,7 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                                             pendingDownloadId = null
                                             state = state.withAvatar(avatarId)
                                             changed(state)
+                                            DemoAnalytics.trackFeatureTry("avatar_3d", avatarId)
                                             keepScroll()
                                             revealSelected(true)
                                         } else if (group == 14) {
@@ -393,15 +400,15 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                     }
                     if (index == selected[group] && group < 2) return@setOnClickListener
                     selected[group] = index
-                    if (group == 2) { state = state.selectStyle(choice); changed(state) }
-                    if (group == 3) { state = state.withFilter(choice.key); changed(state) }
-                    if (group == 4) { state = state.withLipstick(choice.key); changed(state) }
-                    if (group == 5) { state = state.withBlush(choice.key); changed(state) }
-                    if (group == 6) { state = state.withEyebrow(choice.key); changed(state) }
-                    if (group == 7) { state = state.withEyeMakeup(choice.key); changed(state) }
-                    if (group == 10) { state = state.withLowLight(choice.key); changed(state) }
-                    if (group == 11) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state) }
-                    if (group == 12) { state = state.withValue("studioChoice", index / 3f); changed(state) }
+                    if (group == 2) { state = state.selectStyle(choice); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("makeup", choice.key) }
+                    if (group == 3) { state = state.withFilter(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("filter", choice.key) }
+                    if (group == 4) { state = state.withLipstick(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("makeup", "lipstick_${choice.key}") }
+                    if (group == 5) { state = state.withBlush(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("makeup", "blush_${choice.key}") }
+                    if (group == 6) { state = state.withEyebrow(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("makeup", "eyebrow_${choice.key}") }
+                    if (group == 7) { state = state.withEyeMakeup(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("makeup", choice.key) }
+                    if (group == 10) { state = state.withLowLight(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("retouch", "lowlight_${choice.key}") }
+                    if (group == 11) { state = state.withValue("backgroundChoice", index.toFloat() / bgMax); changed(state); if (index > 0) DemoAnalytics.trackFeatureTry("segmentation", choice.key ?: "bg_$index") }
+                    if (group == 12) { state = state.withValue("studioChoice", index / 3f); changed(state); if (index > 0) DemoAnalytics.trackFeatureTry("retouch", "studio_${choice.key ?: index}") }
                     if (group == 13) {
                         var next = state
                         when (index) {
@@ -418,8 +425,9 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
                             }
                         }
                         state = next; changed(state)
+                        if (index > 0) DemoAnalytics.trackFeatureTry("segmentation", choice.key ?: "chroma_$index")
                     }
-                    if (group == 14) { state = state.withAvatar(choice.key); changed(state) }
+                    if (group == 14) { state = state.withAvatar(choice.key); changed(state); if (choice.key != null) DemoAnalytics.trackFeatureTry("avatar_3d", choice.key) }
                     keepScroll(); revealSelected(true)
                 }
             }
@@ -488,7 +496,26 @@ class EffectPanel(context: Context, initial: EffectState, private val effectReso
             adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, arrayOf("16.7 ms", "33.3 ms", "66.7 ms", "不限制"))
             setSelection(budgets.indices.minBy { kotlin.math.abs(budgets[it] - state.frameBudgetMs) })
         }; form.addView(budget)
-        AlertDialog.Builder(context).setTitle("人脸设置").setView(form).setPositiveButton("应用") { _, _ -> state = state.withTracking(faces.selectedItemPosition + 1, budgets[budget.selectedItemPosition]); changed(state); render() }.setNegativeButton("取消", null).show()
+        AlertDialog.Builder(context).setTitle("人脸设置").setView(form).setPositiveButton("应用") { _, _ ->
+            val maxFaces = faces.selectedItemPosition + 1
+            state = state.withTracking(maxFaces, budgets[budget.selectedItemPosition])
+            changed(state); render()
+            if (maxFaces > 1) DemoAnalytics.trackFeatureTry("multi_face", "faces_$maxFaces")
+        }.setNegativeButton("取消", null).show()
+    }
+    private fun trackCurrentFeature(key: String) {
+        when (group) {
+            0 -> {
+                val isRetouch = key == "delspot" || key == "removePouch" || key == "removeNasolabial" ||
+                    key == "faceThree" || key == "eyeBright" || key == "aegyoSal"
+                DemoAnalytics.trackFeatureTry(if (isRetouch) "retouch" else "skin_beauty", key)
+            }
+            1 -> DemoAnalytics.trackFeatureTry("face_reshape", key)
+            2, 4, 5, 6, 7 -> DemoAnalytics.trackFeatureTry("makeup", key)
+            3 -> DemoAnalytics.trackFeatureTry("filter", state.filter ?: "default")
+            10, 12 -> DemoAnalytics.trackFeatureTry("retouch", key)
+            11, 13 -> DemoAnalytics.trackFeatureTry("segmentation", key)
+        }
     }
     private fun text(value: String, size: Int) = TextView(context).apply { text = value; textSize = size.toFloat(); setTextColor(TEXT) }
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()

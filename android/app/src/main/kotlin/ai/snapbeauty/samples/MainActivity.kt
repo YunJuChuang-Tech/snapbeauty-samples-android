@@ -68,6 +68,13 @@ open class MainActivity : SampleActivity(), PreviewRenderer.Listener {
         title.addView(text("SNAPBEAUTY", 12).apply { setTypeface(null, Typeface.BOLD); letterSpacing = .11f })
         title.addView(text("SAMPLES  /  ${sceneTitle()}", 9, MUTED))
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+        val aboutBtn = text("关于·试用", 10, ACCENT).apply {
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = round(0x802b332d.toInt(), 12)
+            contentDescription = "关于、隐私统计开关与试用文档"
+            setOnClickListener { DemoAnalytics.showAboutDialog(this@MainActivity) }
+        }
+        header.addView(aboutBtn, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
         header.addView(text("01", 11, ACCENT).apply { typeface = Typeface.MONOSPACE }); root.addView(header)
         val preview = FrameLayout(this)
         root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -174,7 +181,10 @@ open class MainActivity : SampleActivity(), PreviewRenderer.Listener {
     override fun status(message: String, effectsAvailable: Boolean) = runOnUiThread {
         if (active) { if (available != effectsAvailable) { available = effectsAvailable; effectsPanel.setAvailable(available) }; if (!hasError) status.text = message }
     }
-    override fun error(message: String) = runOnUiThread { if (active) showError("暂时无法预览", message, "重试") }
+    override fun error(message: String) = runOnUiThread {
+        DemoAnalytics.trackCameraReady("init_error", "renderer_init_failed", 0, 0)
+        if (active) showError("暂时无法预览", message, "重试")
+    }
     private fun startCamera() {
         val texture = surface ?: return
         if (!active) return
@@ -186,7 +196,10 @@ open class MainActivity : SampleActivity(), PreviewRenderer.Listener {
             override fun configured(width: Int, height: Int, rotation: Int, mirror: Boolean) {
                 gl.queueEvent { if (active && epoch == cameraEpoch) renderer.configure(width, height, rotation, mirror) }
             }
-            override fun error(message: String) = runOnUiThread { if (active && epoch == cameraEpoch) showError("暂时无法预览", message, "重试") }
+            override fun error(message: String) = runOnUiThread {
+                DemoAnalytics.trackCameraReady("init_error", "camera_open_failed", 0, 0)
+                if (active && epoch == cameraEpoch) showError("暂时无法预览", message, "重试")
+            }
         }).also { camera = it }
         val degrees = when (windowManager.defaultDisplay.rotation) { Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
         source.start(texture, front, degrees)
@@ -206,7 +219,10 @@ open class MainActivity : SampleActivity(), PreviewRenderer.Listener {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 10) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startCamera()
-            else showError("相机权限尚未开启", "允许相机权限后即可体验本地预览。", "重新开启")
+            else {
+                DemoAnalytics.trackCameraReady("permission_denied", "camera_permission_denied", 0, 0)
+                showError("相机权限尚未开启", "允许相机权限后即可体验本地预览。", "重新开启")
+            }
         }
     }
     override fun onResume() {

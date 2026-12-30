@@ -51,6 +51,7 @@ class PreviewRenderer(context: Context, private val view: GLSurfaceView, private
     @Volatile private var disposed = false
     @Volatile private var initialized = false
     private var statusAt = 0L
+    @Volatile private var activeModulesCount = 4
     private var state = EffectState.defaults()
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         initialized = true; disposed = false; failed = false; hasFrame = false; lastTexture = 0
@@ -72,7 +73,11 @@ class PreviewRenderer(context: Context, private val view: GLSurfaceView, private
         allocate(if (rotation % 180 == 0) cameraWidth else cameraHeight, if (rotation % 180 == 0) cameraHeight else cameraWidth)
         processor?.resetTracking()
     }
-    fun setEffects(state: EffectState) { this.state = state; if (!failed && !disposed) processor?.apply(state) }
+    fun setEffects(state: EffectState) {
+        this.state = state
+        activeModulesCount = DemoAnalytics.countActiveModules(state)
+        if (!failed && !disposed) processor?.apply(state)
+    }
     override fun onDrawFrame(unused: GL10?) {
         if (disposed) return
         glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, width, height)
@@ -90,7 +95,11 @@ class PreviewRenderer(context: Context, private val view: GLSurfaceView, private
                 CameraFrameTransform.unmirrored(cameraMatrix, combined)
                 glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, frameWidth, frameHeight)
                 external!!.draw(oes, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, combined)
+                val t0 = SystemClock.elapsedRealtimeNanos()
                 lastTexture = effects.process(raw, frameWidth, frameHeight); hasFrame = true
+                val procMs = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000.0
+                DemoAnalytics.trackCameraReady("ok", "none", frameWidth, frameHeight)
+                DemoAnalytics.recordFrameSample(procMs, activeModulesCount)
                 sink?.frame(if (compare) raw else lastTexture, frameWidth, frameHeight, texture.timestamp)
             }
             if (!hasFrame) return

@@ -23,7 +23,20 @@ class HomeActivity : SampleActivity() {
         card(root, "02  腾讯云 TRTC", "美颜视频通话 · 双端画面", TrtcActivity::class.java)
         card(root, "03  声网 Agora", "自定义视频 · 美颜通话", AgoraActivity::class.java)
         card(root, "04  即构 ZEGO", "自定义采集 · 美颜推拉流", ZegoActivity::class.java)
-        root.addView(text("简单一点，自然一点。", 12, MUTED).apply { setPadding(0, dp(30), 0, 0) })
+        val ctaRow = row().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(22), 0, 0) }
+        listOf("15 天免费试用 ↗" to "trial", "接入文档 ↗" to "api_docs", "关于与隐私" to "about").forEachIndexed { idx, (label, key) ->
+            val chip = text(label, 11, if (idx == 0) ACCENT else MUTED).apply {
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = round(0xff202921.toInt(), 14)
+                setOnClickListener {
+                    if (key == "about") DemoAnalytics.showAboutDialog(this@HomeActivity)
+                    else DemoAnalytics.openCta(this@HomeActivity, key)
+                }
+            }
+            ctaRow.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { if (idx > 0) leftMargin = dp(8) })
+        }
+        root.addView(ctaRow)
+        root.addView(text("简单一点，自然一点。", 12, MUTED).apply { setPadding(0, dp(16), 0, 0) })
     }
     private fun card(root: LinearLayout, title: String, subtitle: String, target: Class<*>) {
         val card = column().apply {
