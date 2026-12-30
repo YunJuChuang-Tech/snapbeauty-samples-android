@@ -55,7 +55,7 @@ dependencies {
             implementation files(localSegAar)
         }
     } else {
-        implementation 'cn.snapbeauty:snapbeauty-android:1.4.8'
+        implementation 'cn.snapbeauty:snapbeauty-android:1.5.0'
     }
     implementation 'com.github.Justson:Downloader:v5.0.6-androidx'
     if (!cameraOnly) {
