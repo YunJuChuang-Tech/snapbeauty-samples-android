@@ -72,7 +72,7 @@ class EffectState private constructor(
                 "slim" to .28f, "cheekV" to .22f, "cheekSmall" to .15f, "cheekbones" to .15f, "lowerJaw" to .18f,
                 "eyes" to .18f, "eyeCircle" to .10f, "nose" to .14f,
                 "blushStrength" to .70f, "makeup" to .6f, "sharpen" to .40f, "delspot" to .38f, "removePouch" to .45f, "removeNasolabial" to .35f,
-                "faceThree" to .28f, "eyeBright" to .28f, "aegyoSal" to .9f, "clarity" to .12f
+                "faceThree" to .28f, "eyeBright" to .28f, "aegyoSal" to .45f, "clarity" to .12f
             ),
             null, null, 2, 1000f / 30, blush = "peach"
         )
