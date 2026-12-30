@@ -55,21 +55,21 @@
 
 | 展示名称 | SDK 妆容 ID | 搭配滤镜 ID |
 | -------- | ----------- | ----------- |
-| dawn     | `dawn`      | `warm2`     |
-| glow     | `glow`      | `bright2`   |
-| dew      | `dew`       | `fresh2`    |
-| breeze   | `breeze`    | `natural2`  |
-| dusk     | `dusk`      | `rose7`     |
-| neon     | `neon`      | `rose8`     |
-| autumn   | `autumn`    | `warm1`     |
-| ripple   | `ripple`    | `rose2`     |
-| velvet   | `velvet`    | `rose3`     |
-| haze     | `haze`      | `peach5`    |
-| ember    | `ember`     | `fresh2`    |
-| frost    | `frost`     | `natural1`  |
-| cloud    | `cloud`     | `bright2`   |
-| shade    | `shade`     | `bright1`   |
-| ink      | `ink`       | `mono1`     |
+| 纯欲     | `dawn`      | `warm2`     |
+| 元气     | `glow`      | `bright2`   |
+| 初恋     | `dew`       | `fresh2`    |
+| 白开水   | `breeze`    | `natural2`  |
+| 轻熟     | `dusk`      | `rose7`     |
+| 甜酷     | `neon`      | `rose8`     |
+| 美拉德   | `autumn`    | `warm1`     |
+| 蜜桃     | `ripple`    | `rose2`     |
+| 港风     | `velvet`    | `rose3`     |
+| 氧气     | `haze`      | `peach5`    |
+| 御姐     | `ember`     | `fresh2`    |
+| 清冷     | `frost`     | `natural1`  |
+| 奶茶     | `cloud`     | `bright2`   |
+| 轻泰     | `shade`     | `bright1`   |
+| 画报     | `ink`       | `mono1`     |
 
 切换妆容会应用对应滤镜，初始及重置浓度为 40%，妆容和自动搭配滤镜共用该浓度；设为 0 时二者都关闭。切换妆容保留当前妆容浓度。选择“无妆”会清除自动搭配滤镜。
 
